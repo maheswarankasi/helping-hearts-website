@@ -27,7 +27,7 @@ export default function ProgramsTeaser() {
             Programs
           </div>
           <h2 className="font-heading text-3xl md:text-5xl font-black text-gray-900 mb-4">
-            How We Help
+            What We Do
           </h2>
           <div className="w-16 h-2 bg-brand-red mx-auto rounded-full"></div>
         </ScrollReveal>

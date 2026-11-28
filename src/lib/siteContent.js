@@ -7,7 +7,6 @@ export const yearsOfService = new Date().getFullYear() - FOUNDED_YEAR;
 
 export const siteInfo = {
   name: 'Helping Hearts',
-  registrationNumber: '362/2009',
   tagline: 'Love You Give Might Help Somebody Live',
   motto:
     'The organization is completely focused on providing aid and support to the community. We intend to extend our support to any social cause which will make a difference in many lives. To shower love and affection to the hopeless, helpless and the gifted people around us, to see a great smile in their faces.',
@@ -44,7 +43,6 @@ export const navLinks = [
   { name: 'Our Story', href: '/our-story' },
   { name: 'Our Programs', href: '/programs' },
   { name: 'Events', href: '/events' },
-  { name: 'Our Shelters', href: '/shelters' },
   { name: 'Donate', href: '/donate' },
   { name: 'Contact', href: '/contact' },
 ];

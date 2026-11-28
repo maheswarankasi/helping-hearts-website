@@ -11,7 +11,7 @@ export const metadata = {
 const LAST_UPDATED = '23 September 2026';
 
 const intro = [
-  `These Terms & Conditions govern your use of this website and any donation, volunteering, or other interaction you have with Helping Hearts (registration number ${siteInfo.registrationNumber}), a non-profit organisation based in Coimbatore, Tamil Nadu, India, serving since ${FOUNDED_YEAR}.`,
+  `These Terms & Conditions govern your use of this website and any donation, volunteering, or other interaction you have with Helping Hearts, a non-profit organisation based in Coimbatore, Tamil Nadu, India, serving since ${FOUNDED_YEAR}.`,
   'Please read them carefully. By browsing this website, submitting a form, donating, or volunteering, you confirm that you have read, understood, and accepted these terms. If you do not agree with them, please do not use this website.',
 ];
 
@@ -20,7 +20,7 @@ const sections = [
     heading: 'About Us',
     body: [
       `Helping Hearts is a registered non-profit organisation founded in ${FOUNDED_YEAR} by a group of college students in Coimbatore. We rescue homeless people from the streets, run shelters and care centres across districts, and operate public healthcare access projects. Our registered office is at ${siteInfo.address[0]} ${siteInfo.address[1]}.`,
-      `Our registration number is ${siteInfo.registrationNumber}. You can reach us on ${siteInfo.phone}, on WhatsApp at ${siteInfo.whatsappDisplay}, or at ${siteInfo.email} during our office hours, ${siteInfo.officeHours}.`,
+      `You can reach us on ${siteInfo.phone}, on WhatsApp at ${siteInfo.whatsappDisplay}, or at ${siteInfo.email} during our office hours, ${siteInfo.officeHours}.`,
     ],
   },
   {
@@ -34,7 +34,7 @@ const sections = [
           'Introduce viruses, malware, or any code intended to disrupt or damage the website.',
           'Use automated tools to scrape, harvest, or copy content or contact details from this website.',
           'Copy or reuse photographs of our residents for any purpose whatsoever.',
-          'Use our name, logo, registration number, or materials to solicit money or goods without our written authorisation.',
+          'Use our name, logo, or materials to solicit money or goods without our written authorisation.',
         ],
       },
       'We may restrict or withdraw access to the website, without notice, to anyone we reasonably believe is misusing it.',

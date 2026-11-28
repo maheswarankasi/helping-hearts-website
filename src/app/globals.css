@@ -59,6 +59,34 @@ body.modal-open {
   overflow: hidden;
 }
 
+/* Public site content protection — scoped via .public-protected so /admin
+   routes remain completely unrestricted. Form fields, contenteditable areas,
+   and explicit .allow-select regions (e.g. Donate bank transfer details)
+   remain selectable and copyable. */
+.public-protected {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.public-protected input,
+.public-protected textarea,
+.public-protected select,
+.public-protected [contenteditable="true"],
+.public-protected [contenteditable="true"] *,
+.public-protected .allow-select,
+.public-protected .allow-select * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.public-protected img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Admin panel uses DM Sans — same variable as .font-body above. */
 .font-dm {
   font-family: var(--font-dm-sans), sans-serif;

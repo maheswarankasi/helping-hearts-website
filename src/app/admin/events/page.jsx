@@ -538,20 +538,20 @@ export default function EventsAdminPage() {
               <div className="border-t pt-4 space-y-4">
                 <p className="text-base font-bold text-gray-800">
                   <i className="fa-solid fa-handshake-angle text-gray-400 mr-2"></i>
-                  Sponsors / CSR Initiative{' '}
+                  Event Partners{' '}
                   <span className="text-sm font-normal text-gray-400">(optional)</span>
                 </p>
 
                 <label className="block">
                   <span className="text-base font-bold text-gray-800 mb-2 block">
-                    Sponsor name(s){' '}
+                    Partner name(s){' '}
                     <span className="text-sm font-normal text-gray-400">
                       (use the list buttons for more than one)
                     </span>
                   </span>
                   <RichTextEditor
                     minHeight="7rem"
-                    placeholder="e.g. Acme Industries CSR, Coimbatore Rotary Club…"
+                    placeholder="e.g. Acme Industries, Coimbatore Rotary Club…"
                     value={formData.sponsors}
                     onChange={(doc) => setField('sponsors', doc)}
                   />
@@ -560,7 +560,7 @@ export default function EventsAdminPage() {
                 {existingSponsorLogos.length > 0 && (
                   <div className="mb-3">
                     <span className="text-base font-bold text-gray-800 mb-2 block">
-                      Current sponsor logos
+                      Current partner logos
                     </span>
                     <div className="flex flex-wrap gap-3">
                       {existingSponsorLogos.map((url, index) => (
@@ -571,7 +571,7 @@ export default function EventsAdminPage() {
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={url}
-                            alt={`Sponsor logo ${index + 1}`}
+                            alt={`Event partner logo ${index + 1}`}
                             className="w-full h-full object-contain p-1"
                           />
                           <button
@@ -595,8 +595,8 @@ export default function EventsAdminPage() {
                 <label className="block">
                   <span className="text-base font-bold text-gray-800 mb-2 block">
                     {existingSponsorLogos.length > 0
-                      ? 'Add more sponsor logos'
-                      : 'Sponsor logos'}{' '}
+                      ? 'Add more partner logos'
+                      : 'Partner logos'}{' '}
                     <span className="text-sm font-normal text-gray-400">
                       (PNG with a transparent background works best)
                     </span>

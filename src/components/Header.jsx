@@ -118,6 +118,7 @@ export default function Header() {
               width={81}
               height={48}
               priority
+              draggable={false}
               className="object-contain rounded"
             />
           </Link>

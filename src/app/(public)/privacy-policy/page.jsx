@@ -11,7 +11,7 @@ export const metadata = {
 const LAST_UPDATED = '23 September 2026';
 
 const intro = [
-  `Helping Hearts (registration number ${siteInfo.registrationNumber}) is committed to protecting the privacy of everyone who supports our work — donors, volunteers, well-wishers, and the people we rescue and shelter.`,
+  'Helping Hearts is committed to protecting the privacy of everyone who supports our work — donors, volunteers, well-wishers, and the people we rescue and shelter.',
   'This Privacy Policy explains what information we collect through this website and our offline activities, why we collect it, how we look after it, and the choices you have. By using this website you agree to the practices described here.',
 ];
 

@@ -188,10 +188,7 @@ export default function OurStoryPage() {
             <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 mb-4">
               Who Runs Helping Hearts
             </h2>
-            <div className="w-16 h-2 bg-brand-red mx-auto rounded-full mb-6"></div>
-            <p className="text-lg text-gray-500 max-w-2xl mx-auto">
-              Registered as trust number {siteInfo.registrationNumber}.
-            </p>
+            <div className="w-16 h-2 bg-brand-red mx-auto rounded-full"></div>
           </ScrollReveal>
 
           <ScrollStagger className="grid grid-cols-1 md:grid-cols-3 gap-8">

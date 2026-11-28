@@ -491,7 +491,7 @@ export default function DonationModal({ onClose }) {
               <div className="mt-8 space-y-3">
                 {donation.upiId && (
                   <div className="flex items-center justify-between gap-3 bg-brand-softblue rounded-xl px-5 py-4">
-                    <div className="min-w-0">
+                    <div className="min-w-0 allow-select">
                       <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-1">
                         UPI ID
                       </p>
@@ -516,7 +516,7 @@ export default function DonationModal({ onClose }) {
                 )}
 
                 {donation.bank.accountNumber && (
-                  <div className="bg-brand-cream rounded-xl px-5 py-4 text-sm">
+                  <div className="bg-brand-cream rounded-xl px-5 py-4 text-sm allow-select">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">
                       Bank Transfer
                     </p>

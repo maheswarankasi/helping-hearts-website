@@ -149,7 +149,7 @@ export default async function EventDetailsPage({ params }) {
                       <i className="fa-solid fa-handshake-angle"></i>
                     </div>
                     <h2 className="font-heading text-2xl font-black text-gray-900 mb-2">
-                      Sponsors &amp; CSR Partners
+                      Event Partners
                     </h2>
                     <div className="w-12 h-1.5 bg-brand-red rounded-full mb-6"></div>
 
@@ -165,11 +165,11 @@ export default async function EventDetailsPage({ params }) {
                         {event.sponsorLogos.map((logo, index) => (
                           <div
                             key={logo}
-                            className="relative h-16 w-36 grayscale hover:grayscale-0 transition duration-300"
+                            className="relative h-16 w-36"
                           >
                             <SmartImage
                               src={logo}
-                              alt={`Sponsor ${index + 1}`}
+                              alt={`Event Partner ${index + 1}`}
                               fill
                               sizes="144px"
                               className="object-contain"

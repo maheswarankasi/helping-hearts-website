@@ -6,7 +6,6 @@ const quickLinks = [
   { name: 'Home', href: '/' },
   { name: 'Our Story', href: '/our-story' },
   { name: 'Events', href: '/events' },
-  { name: 'Our Shelters', href: '/shelters' },
   { name: 'Join Us', href: '/join-us' },
   { name: 'Donate Us', href: '/donate' },
   { name: 'Contact', href: '/contact' },
@@ -27,6 +26,7 @@ export default function Footer() {
               alt={siteInfo.name}
               width={108}
               height={64}
+              draggable={false}
               className="mb-6 bg-white p-2 rounded-xl object-contain"
             />
             <p className="font-heading text-brand-red font-bold mb-3">
@@ -145,9 +145,6 @@ export default function Footer() {
           <p>
             &copy; {new Date().getFullYear()} Helping Hearts NGO. All Rights
             Reserved.
-            <span className="block md:inline md:ml-2 mt-1 md:mt-0">
-              Reg. No. {siteInfo.registrationNumber}
-            </span>
           </p>
           <div className="flex gap-6">
             <Link href="/privacy-policy" className="hover:text-white transition">

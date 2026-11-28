@@ -62,6 +62,7 @@ export default function SmartImage({
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
+        draggable={false}
         className={
           fill ? `absolute inset-0 w-full h-full ${className}` : className
         }
@@ -81,6 +82,7 @@ export default function SmartImage({
         height={fill ? undefined : height}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
+        draggable={false}
         className={
           fill ? `absolute inset-0 w-full h-full ${className}` : className
         }
@@ -96,6 +98,7 @@ export default function SmartImage({
       sizes={sizes}
       priority={priority}
       quality={quality}
+      draggable={false}
       className={className}
     />
   );
