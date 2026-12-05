@@ -5,6 +5,7 @@ import VolunteerCTA from '@/components/VolunteerCTA';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import { emergencyCareProgramme } from '@/lib/emergencyCareData';
+import PathwayProjectsSection from '@/components/PathwayProjectsSection';
 
 /**
  * Dedicated, responsive component for the "Emergency Care & Short-Term Care" programme.
@@ -15,7 +16,7 @@ import { emergencyCareProgramme } from '@/lib/emergencyCareData';
  * - Verified Impact Metrics & Demographic Breakdown (265 Rescues, 145 Beds)
  * - Continuum of Care Transition CTA
  */
-export default function EmergencyShortTermCare() {
+export default function EmergencyShortTermCare({ projects = [] }) {
   const {
     title,
     tagline,
@@ -364,6 +365,12 @@ export default function EmergencyShortTermCare() {
               </div>
             </div>
           </section>
+
+          {/* Projects under Emergency Care & Short Term Care */}
+          <PathwayProjectsSection
+            projects={projects}
+            pathwayLabel="Emergency Care & Short Term Care"
+          />
 
           {/* Continuum of Care / Next Programme Navigation */}
           <section className="bg-gradient-to-r from-brand-blue to-blue-900 text-white rounded-[2.5rem] p-8 md:p-12 shadow-xl">

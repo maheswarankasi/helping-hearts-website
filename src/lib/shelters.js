@@ -24,12 +24,31 @@ function toShelter(id, data, index = 0) {
   const createdAt = toDate(data.createdAt);
 
   const rawCategory = optionalText(data.category)?.toLowerCase()?.trim();
-  const category = VALID_CATEGORIES.includes(rawCategory) ? rawCategory : 'long-term';
+  const rawPathway = optionalText(data.pathway)?.toLowerCase()?.trim();
+
+  let category = 'long-term';
+  if (VALID_CATEGORIES.includes(rawCategory)) {
+    category = rawCategory;
+  } else if (rawPathway && (VALID_CATEGORIES.includes(rawPathway) || rawPathway === 'emergency-care')) {
+    category = rawPathway;
+  } else if (rawCategory === 'emergency-care') {
+    category = 'emergency-care';
+  }
+
+  const pathway =
+    rawPathway && (VALID_CATEGORIES.includes(rawPathway) || rawPathway === 'emergency-care')
+      ? rawPathway
+      : category;
 
   return {
     id,
     name: optionalText(data.name) ?? 'Our Shelter',
     category,
+    mainCategory:
+      rawCategory === 'welfare_of_homeless' || rawCategory === 'welfare_of_needy'
+        ? rawCategory
+        : 'welfare_of_homeless',
+    pathway,
     tag: optionalText(data.tag),
     address: optionalText(data.address),
     // Rich text document, or a plain string on older records.

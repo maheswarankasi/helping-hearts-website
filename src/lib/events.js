@@ -42,6 +42,8 @@ function toEvent(id, data) {
     // Kept as a number so we can sort without re-parsing.
     sortKey: eventDate ? eventDate.getTime() : 0,
     eventDate: data.eventDate || null,
+    category: optionalText(data.category) ?? 'welfare_of_homeless',
+    pathway: optionalText(data.pathway)?.toLowerCase()?.trim() ?? null,
   };
 }
 

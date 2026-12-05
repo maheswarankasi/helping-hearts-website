@@ -5,12 +5,15 @@ import VolunteerCTA from '@/components/VolunteerCTA';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import ProgrammeCategoryTabs from '@/components/ProgrammeCategoryTabs';
+import RichText from '@/components/RichText';
 import {
   homelessWelfareProgram,
   needyWelfareProgram,
   programsOverview,
 } from '@/lib/siteContent';
 import { getShelters } from '@/lib/shelters';
+import { getProjects } from '@/lib/projects';
+import { isRichEmpty } from '@/lib/richText';
 
 export const metadata = {
   title: 'Our Programs & Shelter Models | Helping Hearts NGO',
@@ -47,7 +50,17 @@ const FOCUS_AREA_CATEGORY_MAP = {
 
 export default async function ProgramsPage() {
   const { rescueBreakdown, focusAreas } = homelessWelfareProgram;
-  const allShelters = await getShelters();
+  const [allShelters, allProjects] = await Promise.all([
+    getShelters(),
+    getProjects(),
+  ]);
+
+  const homelessProjects = allProjects.filter(
+    (p) => p.category === 'welfare_of_homeless'
+  );
+  const needyProjects = allProjects.filter(
+    (p) => p.category === 'welfare_of_needy'
+  );
 
   const shelterCounts = {
     'long-term': allShelters.filter((s) => s.category === 'long-term').length,
@@ -227,11 +240,42 @@ export default async function ProgramsPage() {
               );
             })}
           </div>
+          {/* Link to Homeless Welfare Field Projects */}
+          <ScrollReveal variant="fade-up" className="mt-14">
+            <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-7 md:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-brand-red mb-1.5">
+                  Field Initiatives Across Care Pathways
+                </p>
+                <h3 className="font-heading text-2xl font-black text-gray-900">
+                  Explore Our Homeless Welfare Projects
+                </h3>
+                <p className="text-gray-600 text-sm md:text-base mt-1.5 max-w-2xl">
+                  Browse active projects, recovery stories, and photo galleries mapped across all four care pathways.
+                </p>
+              </div>
+              <Link
+                href="/projects"
+                className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-brand-blue text-white text-sm font-bold hover:bg-brand-red transition-all shadow-sm shrink-0"
+              >
+                <span>
+                  View Projects
+                  {homelessProjects.length > 0
+                    ? ` (${homelessProjects.length})`
+                    : ''}
+                </span>
+                <i className="fa-solid fa-arrow-right text-xs pt-[2px] transition-transform group-hover:translate-x-1 shrink-0"></i>
+              </Link>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Welfare of Needy People */}
-      <section className="py-16 lg:py-24 bg-white border-y border-gray-100 overflow-hidden">
+      <section
+        id="welfare-of-needy"
+        className="py-16 lg:py-24 bg-white border-y border-gray-100 overflow-hidden"
+      >
         <div className="container mx-auto px-4 max-w-6xl">
           <ScrollReveal variant="fade-up" className="text-center mb-14">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 text-brand-red font-bold text-xs uppercase tracking-widest mb-6">
@@ -279,6 +323,55 @@ export default async function ProgramsPage() {
                 </div>
               </ScrollStaggerItem>
             ))}
+
+            {/* Dynamic Firestore Projects under Welfare of Needy People (inline only, no detail page) */}
+            {needyProjects.map((project) => {
+              const hasBenefits = !isRichEmpty(project.benefits);
+              return (
+                <ScrollStaggerItem
+                  key={project.id}
+                  className="bg-brand-cream rounded-[2rem] border border-gray-100 overflow-hidden hover:shadow-xl transition-shadow duration-300 flex flex-col"
+                >
+                  {project.image && (
+                    <div className="relative h-56 w-full bg-gray-100">
+                      <SmartImage
+                        src={project.image}
+                        alt={project.titleText}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 540px"
+                        className="object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="p-7 flex-1 flex flex-col">
+                    <h3 className="font-heading text-xl font-bold text-gray-900 mb-3 leading-snug">
+                      <RichText
+                        value={project.title}
+                        className="[&>p]:mb-0"
+                      />
+                    </h3>
+
+                    <RichText
+                      value={project.description}
+                      className="text-gray-600 leading-relaxed text-sm md:text-base mb-5 grow"
+                    />
+
+                    {hasBenefits && (
+                      <div className="mt-auto pt-4 border-t border-gray-200/80">
+                        <p className="text-xs font-bold uppercase tracking-wider text-brand-blue mb-2 flex items-center gap-2">
+                          <i className="fa-solid fa-circle-check text-brand-red"></i>
+                          Key Benefits
+                        </p>
+                        <RichText
+                          value={project.benefits}
+                          className="text-sm text-gray-700 leading-relaxed"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </ScrollStaggerItem>
+              );
+            })}
           </ScrollStagger>
         </div>
       </section>

@@ -22,6 +22,7 @@ export default function AdminSidebar({ closeSidebar }) {
 
   const navItems = [
     { name: 'Dashboard', href: '/admin', icon: 'fa-chart-line' },
+    { name: 'Manage Projects', href: '/admin/projects', icon: 'fa-diagram-project' },
     { name: 'Manage Events', href: '/admin/events', icon: 'fa-calendar-days' },
     { name: 'Manage Shelters', href: '/admin/shelters', icon: 'fa-house-chimney-user' },
     { name: 'Volunteers', href: '/admin/volunteers', icon: 'fa-hand-holding-heart' },

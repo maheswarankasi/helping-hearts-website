@@ -4,13 +4,15 @@ import PageHeader from '@/components/PageHeader';
 import ProgrammeCategoryTabs from '@/components/ProgrammeCategoryTabs';
 import ProgrammeCategoryDetails from '@/components/ProgrammeCategoryDetails';
 import ProgrammeSheltersGrid from '@/components/ProgrammeSheltersGrid';
+import PathwayProjectsSection from '@/components/PathwayProjectsSection';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import {
   PROGRAMME_CATEGORIES,
   CATEGORY_MAP,
   isValidCategory,
 } from '@/lib/shelterCategories';
-import { getShelters, getSheltersByCategory } from '@/lib/shelters';
+import { getShelters } from '@/lib/shelters';
+import { getProjects } from '@/lib/projects';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -40,8 +42,11 @@ export default async function ProgrammeCategoryPage({ params }) {
 
   const category = CATEGORY_MAP[categoryId];
 
-  // Fetch shelters filtered by category and total shelters for badge counts
-  const allShelters = await getShelters();
+  // Fetch shelters and projects filtered for this Care Pathway
+  const [allShelters, matchingProjects] = await Promise.all([
+    getShelters(),
+    getProjects({ category: 'welfare_of_homeless', pathway: categoryId }),
+  ]);
   const matchingShelters = allShelters.filter((s) => s.category === categoryId);
 
   const shelterCounts = {
@@ -76,6 +81,14 @@ export default async function ProgrammeCategoryPage({ params }) {
               shelters={matchingShelters}
               categoryTitle={category.title}
               categoryId={categoryId}
+            />
+          </div>
+
+          {/* Projects Filtered for this Care Pathway */}
+          <div id="projects-list" className="pt-10">
+            <PathwayProjectsSection
+              projects={matchingProjects}
+              pathwayLabel={category.title}
             />
           </div>
 
