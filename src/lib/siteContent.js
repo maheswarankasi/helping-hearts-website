@@ -168,31 +168,22 @@ export const impactCards = [
  */
 export const impactStats = [
   {
-    value: '265',
-    label: 'Rescued From Streets',
-    icon: 'fa-solid fa-hand-holding-heart',
-    detail:
-      '265 homeless people were rescued from the streets across various districts.',
-  },
-  {
-    value: '300+',
-    label: 'Sheltered & Cared For',
-    icon: 'fa-solid fa-house-chimney-user',
-    detail:
-      'At least 300 homeless beneficiaries were supported through our shelters and centres across various districts.',
-  },
-  {
-    value: '4,00,000+',
-    label: 'Healthcare Beneficiaries',
-    icon: 'fa-solid fa-briefcase-medical',
-    detail:
-      'At least 4,00,000 beneficiaries were reached through our public healthcare access projects in Coimbatore District.',
-  },
-  {
-    value: `${yearsOfService}`,
-    label: 'Years of Service',
+    year: '2026',
+    value: '250',
+    label: '2026',
     icon: 'fa-solid fa-calendar-check',
-    detail: `Running since ${FOUNDED_YEAR}, now in our ${yearsOfService + 1}th year.`,
+  },
+  {
+    year: '2025',
+    value: '450+',
+    label: '2025',
+    icon: 'fa-solid fa-calendar-check',
+  },
+  {
+    year: '2024',
+    value: '500+',
+    label: '2024',
+    icon: 'fa-solid fa-calendar-check',
   },
 ];
 

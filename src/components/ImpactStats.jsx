@@ -22,7 +22,7 @@ export default function ImpactStats({
           <p className="text-lg text-gray-500 max-w-2xl mx-auto">{subtitle}</p>
         </ScrollReveal>
 
-        <ScrollStagger className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+        <ScrollStagger className="grid grid-cols-1 sm:grid-cols-3 gap-8 max-w-4xl mx-auto">
           {impactStats.map((stat, index) => (
             <ScrollStaggerItem key={stat.label} className="text-center">
               <div
@@ -34,10 +34,10 @@ export default function ImpactStats({
               >
                 <i className={stat.icon}></i>
               </div>
-              <p className="font-heading font-black text-3xl md:text-4xl text-gray-900 mb-2">
+              <p className="font-heading font-black text-4xl md:text-5xl text-gray-900 mb-2 tabular-nums">
                 {stat.value}
               </p>
-              <p className="text-xs text-gray-500 font-bold uppercase tracking-widest">
+              <p className="text-sm text-gray-500 font-bold uppercase tracking-widest tabular-nums">
                 {stat.label}
               </p>
             </ScrollStaggerItem>

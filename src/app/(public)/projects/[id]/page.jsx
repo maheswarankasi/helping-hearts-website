@@ -109,31 +109,18 @@ export default async function ProjectDetailsPage({ params }) {
                 value={project.description}
                 className="text-gray-700 leading-relaxed text-base md:text-lg"
               />
+
+              {hasBenefits && (
+                <div className="mt-8 pt-6 border-t border-gray-100 text-sm md:text-base font-bold text-brand-blue flex items-start gap-2.5">
+                  <i className="fa-solid fa-chart-simple mt-1 shrink-0"></i>
+                  <RichText
+                    value={project.benefits}
+                    className="[&>p]:mb-2 [&>p:last-child]:mb-0 [&_ul]:mb-0 [&_ol]:mb-0"
+                  />
+                </div>
+              )}
             </div>
           </ScrollReveal>
-
-          {/* Key Benefits */}
-          {hasBenefits && (
-            <ScrollReveal variant="fade-up">
-              <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-12">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-12 h-12 rounded-2xl bg-brand-softblue text-brand-blue flex items-center justify-center text-xl shrink-0">
-                    <i className="fa-solid fa-circle-check"></i>
-                  </div>
-                  <div>
-                    <h2 className="font-heading text-2xl md:text-3xl font-black text-gray-900">
-                      Key Benefits & Impact
-                    </h2>
-                  </div>
-                </div>
-
-                <RichText
-                  value={project.benefits}
-                  className="text-gray-700 leading-relaxed text-base md:text-lg"
-                />
-              </div>
-            </ScrollReveal>
-          )}
 
           {/* Multi-Image Photo Gallery */}
           {galleryImages.length > 0 && (

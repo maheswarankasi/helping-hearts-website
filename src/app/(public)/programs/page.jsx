@@ -357,14 +357,11 @@ export default async function ProgramsPage() {
                     />
 
                     {hasBenefits && (
-                      <div className="mt-auto pt-4 border-t border-gray-200/80">
-                        <p className="text-xs font-bold uppercase tracking-wider text-brand-blue mb-2 flex items-center gap-2">
-                          <i className="fa-solid fa-circle-check text-brand-red"></i>
-                          Key Benefits
-                        </p>
+                      <div className="text-sm font-bold text-brand-blue flex items-start gap-2">
+                        <i className="fa-solid fa-chart-simple mt-1 shrink-0"></i>
                         <RichText
                           value={project.benefits}
-                          className="text-sm text-gray-700 leading-relaxed"
+                          className="[&>p]:mb-1 [&>p:last-child]:mb-0 [&_ul]:mb-0 [&_ol]:mb-0"
                         />
                       </div>
                     )}
