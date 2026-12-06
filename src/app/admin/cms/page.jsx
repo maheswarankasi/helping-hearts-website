@@ -10,6 +10,7 @@ import {
   seedDefaultCmsContent,
 } from '@/lib/cmsClient';
 import { CMS_DEFAULTS, CMS_DOC_IDS } from '@/lib/cmsDefaults';
+import { sortPrograms } from '@/lib/programs';
 import GlobalContactTab from '@/components/admin/cms/GlobalContactTab';
 import HomePageTab from '@/components/admin/cms/HomePageTab';
 import ImpactTab from '@/components/admin/cms/ImpactTab';
@@ -156,13 +157,7 @@ export default function AdminCmsPage() {
       const next = exists
         ? prev.map((p) => (p.id === saved.id ? saved : p))
         : [...prev, saved];
-      next.sort((a, b) => {
-        if (a.category !== b.category) {
-          return a.category === 'welfare_of_homeless' ? -1 : 1;
-        }
-        return (Number(a.order) || 99) - (Number(b.order) || 99);
-      });
-      return next;
+      return sortPrograms(next);
     });
     setProgramsSeeded(true);
     showToast('success', `"${saved.title}" saved & published live!`);
@@ -172,6 +167,7 @@ export default function AdminCmsPage() {
     try {
       await deleteCmsProgramClient(programId);
       setPrograms((prev) => prev.filter((p) => p.id !== programId));
+      setProgramsSeeded(true);
       showToast('success', 'Program deleted from website.');
     } catch (err) {
       showToast('error', err?.message || 'Could not delete program.');

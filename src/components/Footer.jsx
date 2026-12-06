@@ -1,9 +1,20 @@
 import Link from 'next/link';
 import SmartImage from './SmartImage';
 import { DEFAULT_GLOBAL } from '@/lib/cmsDefaults';
+import { getDefaultProgramsNormalized } from '@/lib/programs';
 
-export default function Footer({ config }) {
+export default function Footer({ config, programs }) {
   const siteInfo = config || DEFAULT_GLOBAL;
+  const livePrograms =
+    Array.isArray(programs) && programs.length > 0
+      ? programs
+      : getDefaultProgramsNormalized();
+  const footerPrograms = livePrograms.filter(
+    (p) => p.category !== 'welfare_of_needy'
+  );
+  const hasNeedyPrograms = livePrograms.some(
+    (p) => p.category === 'welfare_of_needy'
+  );
   const visibleQuickLinks = (siteInfo.footer?.links || []).filter(
     (link) => link && link.visible !== false && link.name && link.href
   );
@@ -85,6 +96,38 @@ export default function Footer({ config }) {
                 ))}
               </ul>
             </div>
+
+            {(footerPrograms.length > 0 || hasNeedyPrograms) && (
+              <div>
+                <h4 className="font-heading font-bold text-lg mb-6">
+                  Our Programmes
+                </h4>
+                <ul className="space-y-3.5 text-sm text-gray-400 max-w-xs">
+                  {footerPrograms.map((prog) => (
+                    <li key={prog.id || prog.slug}>
+                      <Link
+                        href={`/programs/${prog.slug}`}
+                        className="hover:text-white transition inline-flex items-start gap-2"
+                      >
+                        <i className="fa-solid fa-minus text-brand-red w-3 mt-1 shrink-0"></i>
+                        <span>{prog.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                  {hasNeedyPrograms && (
+                    <li>
+                      <Link
+                        href="/programs#welfare-of-needy"
+                        className="hover:text-white transition inline-flex items-start gap-2"
+                      >
+                        <i className="fa-solid fa-minus text-brand-red w-3 mt-1 shrink-0"></i>
+                        <span>Welfare of Needy People</span>
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
 
             <div>
               <h4 className="font-heading font-bold text-lg mb-6">

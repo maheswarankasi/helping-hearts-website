@@ -1,17 +1,25 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import SmartImage from './SmartImage';
-import { useSiteConfig } from './SiteConfigProvider';
+import { usePrograms, useSiteConfig } from './SiteConfigProvider';
+import { getProgramCategories } from '@/lib/programs';
 
 export default function Header() {
   const pathname = usePathname();
   const siteInfo = useSiteConfig();
+  const livePrograms = usePrograms();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileProgramsOpen, setIsMobileProgramsOpen] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
+
+  const programCategories = useMemo(
+    () => getProgramCategories(livePrograms),
+    [livePrograms]
+  );
 
   const visibleNavLinks = (siteInfo.header?.links || []).filter(
     (link) => link && link.visible !== false && link.name && link.href
@@ -42,7 +50,10 @@ export default function Header() {
     return () => observer.disconnect();
   }, [pathname]);
 
-  const closeMobileMenu = () => setIsMobileMenuOpen(false);
+  const closeMobileMenu = () => {
+    setIsMobileMenuOpen(false);
+    setIsMobileProgramsOpen(false);
+  };
 
   const isActive = (href) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -140,17 +151,81 @@ export default function Header() {
 
           {/* Desktop menu */}
           <nav className="hidden lg:flex space-x-8 items-center font-semibold text-gray-600 text-sm">
-            {visibleNavLinks.map((link) => (
-              <Link
-                key={link.id || `${link.name}-${link.href}`}
-                href={link.href}
-                className={`hover:text-brand-red transition ${
-                  isActive(link.href) ? 'text-brand-blue' : ''
-                }`}
-              >
-                {link.name}
-              </Link>
-            ))}
+            {visibleNavLinks.map((link) => {
+              const isProgramsNav =
+                link.href === '/programs' && programCategories.length > 0;
+
+              if (!isProgramsNav) {
+                return (
+                  <Link
+                    key={link.id || `${link.name}-${link.href}`}
+                    href={link.href}
+                    className={`hover:text-brand-red transition ${
+                      isActive(link.href) ? 'text-brand-blue' : ''
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                );
+              }
+
+              return (
+                <div
+                  key={link.id || `${link.name}-${link.href}`}
+                  className="relative group py-1"
+                >
+                  <Link
+                    href={link.href}
+                    className={`inline-flex items-center gap-1.5 hover:text-brand-red transition ${
+                      isActive(link.href) ? 'text-brand-blue' : ''
+                    }`}
+                  >
+                    <span>{link.name}</span>
+                    <i className="fa-solid fa-chevron-down text-[10px] opacity-70 transition-transform duration-200 group-hover:rotate-180"></i>
+                  </Link>
+
+                  <div className="invisible opacity-0 translate-y-2 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200 absolute left-1/2 -translate-x-1/2 top-full pt-3 z-50 w-80">
+                    <div className="bg-white rounded-2xl border border-gray-100 shadow-2xl p-4 max-h-[70vh] overflow-y-auto space-y-4">
+                      {programCategories.map((cat) => (
+                        <div key={cat.id}>
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-brand-red px-2.5 mb-1.5">
+                            {cat.label}
+                          </p>
+                          <ul className="space-y-0.5">
+                            {cat.programs.map((prog) => {
+                              const progHref =
+                                cat.id === 'welfare_of_needy'
+                                  ? '/programs#welfare-of-needy'
+                                  : `/programs/${prog.slug}`;
+                              return (
+                                <li key={prog.id || prog.slug}>
+                                  <Link
+                                    href={progHref}
+                                    className="block px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 hover:bg-brand-softblue hover:text-brand-blue transition-colors"
+                                  >
+                                    {prog.title}
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ))}
+
+                      <div className="pt-2.5 border-t border-gray-100">
+                        <Link
+                          href="/programs"
+                          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold text-brand-blue hover:bg-brand-cream transition-colors"
+                        >
+                          <span>View All Programmes</span>
+                          <i className="fa-solid fa-arrow-right text-[10px]"></i>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </nav>
 
           {/* Desktop CTA */}
@@ -181,16 +256,89 @@ export default function Header() {
         {isMobileMenuOpen && (
           <div className="lg:hidden bg-white border-t rounded-[2rem] mt-2 shadow-xl absolute w-[calc(100%-2rem)] left-4">
             <div className="flex flex-col px-4 py-4 space-y-4 font-medium text-center">
-              {visibleNavLinks.map((link) => (
-                <Link
-                  key={link.id || `${link.name}-${link.href}`}
-                  href={link.href}
-                  onClick={closeMobileMenu}
-                  className={isActive(link.href) ? 'text-brand-blue' : 'text-gray-600'}
-                >
-                  {link.name}
-                </Link>
-              ))}
+              {visibleNavLinks.map((link) => {
+                const isProgramsNav =
+                  link.href === '/programs' && programCategories.length > 0;
+
+                if (!isProgramsNav) {
+                  return (
+                    <Link
+                      key={link.id || `${link.name}-${link.href}`}
+                      href={link.href}
+                      onClick={closeMobileMenu}
+                      className={
+                        isActive(link.href) ? 'text-brand-blue' : 'text-gray-600'
+                      }
+                    >
+                      {link.name}
+                    </Link>
+                  );
+                }
+
+                return (
+                  <div
+                    key={link.id || `${link.name}-${link.href}`}
+                    className="flex flex-col items-center"
+                  >
+                    <div className="inline-flex items-center gap-2">
+                      <Link
+                        href={link.href}
+                        onClick={closeMobileMenu}
+                        className={
+                          isActive(link.href) ? 'text-brand-blue' : 'text-gray-600'
+                        }
+                      >
+                        {link.name}
+                      </Link>
+                      <button
+                        type="button"
+                        aria-label="Toggle programmes list"
+                        aria-expanded={isMobileProgramsOpen}
+                        onClick={() =>
+                          setIsMobileProgramsOpen((open) => !open)
+                        }
+                        className="w-6 h-6 rounded-full bg-brand-softblue text-brand-blue flex items-center justify-center text-[10px]"
+                      >
+                        <i
+                          className={`fa-solid fa-chevron-down transition-transform ${
+                            isMobileProgramsOpen ? 'rotate-180' : ''
+                          }`}
+                        ></i>
+                      </button>
+                    </div>
+
+                    {isMobileProgramsOpen && (
+                      <div className="mt-2.5 w-full max-w-xs bg-brand-cream rounded-2xl p-3 text-left space-y-2.5">
+                        {programCategories.map((cat) => (
+                          <div key={cat.id}>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-brand-red px-2 mb-1">
+                              {cat.label}
+                            </p>
+                            <div className="space-y-1">
+                              {cat.programs.map((prog) => {
+                                const progHref =
+                                  cat.id === 'welfare_of_needy'
+                                    ? '/programs#welfare-of-needy'
+                                    : `/programs/${prog.slug}`;
+                                return (
+                                  <Link
+                                    key={prog.id || prog.slug}
+                                    href={progHref}
+                                    onClick={closeMobileMenu}
+                                    className="block px-2 py-1 rounded-lg text-xs font-medium text-gray-700 hover:bg-white hover:text-brand-blue transition"
+                                  >
+                                    {prog.title}
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
               <Link
                 href={ctaHref}
                 onClick={closeMobileMenu}

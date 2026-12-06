@@ -5,6 +5,7 @@ import VolunteerCTA from '@/components/VolunteerCTA';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import ProgrammeCategoryTabs from '@/components/ProgrammeCategoryTabs';
+import ProgramLinkedItems from '@/components/ProgramLinkedItems';
 import RichText from '@/components/RichText';
 import { getShelters } from '@/lib/shelters';
 import { getProjects } from '@/lib/projects';
@@ -164,33 +165,15 @@ export default async function ProgramsPage() {
                 const stepLabel = area.step || String(index + 1).padStart(2, '0');
                 const summaryText = area.shortDescription || area.tagline || '';
 
-                const linkedSheltersCount = allShelters.filter((s) =>
+                const linkedShelters = allShelters.filter((s) =>
                   matchesProgram(s, area)
-                ).length;
-                const linkedProjectsCount = allProjects.filter((p) =>
+                );
+                const linkedProjects = allProjects.filter((p) =>
                   matchesProgram(p, area)
-                ).length;
-                const linkedEventsCount = allEvents.filter((ev) =>
+                );
+                const linkedEvents = allEvents.filter((ev) =>
                   matchesProgram(ev, area)
-                ).length;
-
-                const linkedSummary = [
-                  linkedSheltersCount > 0
-                    ? `${linkedSheltersCount} ${
-                        linkedSheltersCount === 1 ? 'Shelter' : 'Shelters'
-                      }`
-                    : null,
-                  linkedProjectsCount > 0
-                    ? `${linkedProjectsCount} ${
-                        linkedProjectsCount === 1 ? 'Project' : 'Projects'
-                      }`
-                    : null,
-                  linkedEventsCount > 0
-                    ? `${linkedEventsCount} ${
-                        linkedEventsCount === 1 ? 'Event' : 'Events'
-                      }`
-                    : null,
-                ].filter(Boolean);
+                );
 
                 return (
                   <div
@@ -271,12 +254,12 @@ export default async function ProgramsPage() {
                         </ul>
                       )}
 
-                      {linkedSummary.length > 0 && (
-                        <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-5 flex items-center gap-2">
-                          <i className="fa-solid fa-link text-brand-blue"></i>
-                          <span>{linkedSummary.join(' · ')}</span>
-                        </p>
-                      )}
+                      <ProgramLinkedItems
+                        shelters={linkedShelters}
+                        projects={linkedProjects}
+                        events={linkedEvents}
+                        className="mb-5"
+                      />
 
                       <div className="pt-2">
                         <Link
@@ -348,6 +331,12 @@ export default async function ProgramsPage() {
                 const hasRichDesc = !isRichEmpty(initiative.description);
                 const statLine = initiative.stat || initiative.beneficiaries;
                 const hasRichBenefits = !isRichEmpty(initiative.benefits);
+                const linkedShelters = allShelters.filter((s) =>
+                  matchesProgram(s, initiative)
+                );
+                const linkedEvents = allEvents.filter((ev) =>
+                  matchesProgram(ev, initiative)
+                );
 
                 return (
                   <ScrollStaggerItem
@@ -396,6 +385,12 @@ export default async function ProgramsPage() {
                           </div>
                         )
                       )}
+
+                      <ProgramLinkedItems
+                        shelters={linkedShelters}
+                        events={linkedEvents}
+                        className="mt-4 mb-0"
+                      />
                     </div>
                   </ScrollStaggerItem>
                 );
@@ -487,33 +482,15 @@ export default async function ProgramsPage() {
                 const progUrl = `/programs/${prog.slug}`;
                 const hasRichDesc = !isRichEmpty(prog.description);
                 const hasRichBenefits = !isRichEmpty(prog.benefits);
-                const linkedSheltersCount = allShelters.filter((s) =>
+                const linkedShelters = allShelters.filter((s) =>
                   matchesProgram(s, prog)
-                ).length;
-                const linkedProjectsCount = allProjects.filter((p) =>
+                );
+                const linkedProjects = allProjects.filter((p) =>
                   matchesProgram(p, prog)
-                ).length;
-                const linkedEventsCount = allEvents.filter((ev) =>
+                );
+                const linkedEvents = allEvents.filter((ev) =>
                   matchesProgram(ev, prog)
-                ).length;
-
-                const linkedSummary = [
-                  linkedSheltersCount > 0
-                    ? `${linkedSheltersCount} ${
-                        linkedSheltersCount === 1 ? 'Shelter' : 'Shelters'
-                      }`
-                    : null,
-                  linkedProjectsCount > 0
-                    ? `${linkedProjectsCount} ${
-                        linkedProjectsCount === 1 ? 'Project' : 'Projects'
-                      }`
-                    : null,
-                  linkedEventsCount > 0
-                    ? `${linkedEventsCount} ${
-                        linkedEventsCount === 1 ? 'Event' : 'Events'
-                      }`
-                    : null,
-                ].filter(Boolean);
+                );
 
                 return (
                   <ScrollStaggerItem
@@ -569,12 +546,12 @@ export default async function ProgramsPage() {
                         )
                       )}
 
-                      {linkedSummary.length > 0 && (
-                        <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-4 flex items-center gap-2">
-                          <i className="fa-solid fa-link text-brand-blue"></i>
-                          <span>{linkedSummary.join(' · ')}</span>
-                        </p>
-                      )}
+                      <ProgramLinkedItems
+                        shelters={linkedShelters}
+                        projects={linkedProjects}
+                        events={linkedEvents}
+                        className="mb-4"
+                      />
 
                       <div className="pt-3 mt-auto border-t border-gray-100">
                         <Link

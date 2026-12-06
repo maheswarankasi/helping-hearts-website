@@ -7,7 +7,6 @@ import ProgrammeSheltersGrid from '@/components/ProgrammeSheltersGrid';
 import PathwayProjectsSection from '@/components/PathwayProjectsSection';
 import PathwayEventsSection from '@/components/PathwayEventsSection';
 import VolunteerCTA from '@/components/VolunteerCTA';
-import { CATEGORY_MAP } from '@/lib/shelterCategories';
 import { getShelters } from '@/lib/shelters';
 import { getProjects } from '@/lib/projects';
 import { getEvents } from '@/lib/events';
@@ -22,34 +21,27 @@ export const dynamic = 'force-dynamic';
 
 function buildProgrammeCategory(allPrograms, categoryId) {
   const cmsProgram = resolveProgram(allPrograms, categoryId);
-  const fallback = CATEGORY_MAP[categoryId] || null;
-
-  if (!cmsProgram && !fallback) return null;
+  if (!cmsProgram) return null;
 
   return {
-    ...(fallback || {}),
-    ...(cmsProgram || {}),
-    id: cmsProgram?.id || fallback?.id || categoryId,
-    slug: cmsProgram?.slug || fallback?.slug || categoryId,
+    ...cmsProgram,
+    id: cmsProgram.id || categoryId,
+    slug: cmsProgram.slug || categoryId,
     badge:
-      cmsProgram?.badge ||
-      fallback?.badge ||
-      cmsProgram?.categoryLabel ||
-      cmsProgram?.title ||
+      cmsProgram.badge ||
+      cmsProgram.categoryLabel ||
+      cmsProgram.title ||
       'Care Pathway',
-    icon: cmsProgram?.icon || fallback?.icon || 'fa-solid fa-hand-holding-heart',
-    tone: cmsProgram?.tone || fallback?.tone || 'blue',
-    image:
-      cmsProgram?.image ||
-      fallback?.image ||
-      '/images/programs/independence-day.jpg',
-    imageAlt: cmsProgram?.imageAlt || fallback?.imageAlt || cmsProgram?.title || '',
-    objectives: Array.isArray(cmsProgram?.objectives)
+    icon: cmsProgram.icon || 'fa-solid fa-hand-holding-heart',
+    tone: cmsProgram.tone || 'blue',
+    image: cmsProgram.image || '/images/programs/independence-day.jpg',
+    imageAlt: cmsProgram.imageAlt || cmsProgram.title || '',
+    objectives: Array.isArray(cmsProgram.objectives)
       ? cmsProgram.objectives
-      : fallback?.objectives || [],
-    impactMetrics: Array.isArray(cmsProgram?.impactMetrics)
+      : [],
+    impactMetrics: Array.isArray(cmsProgram.impactMetrics)
       ? cmsProgram.impactMetrics
-      : fallback?.impactMetrics || [],
+      : [],
   };
 }
 
@@ -92,8 +84,8 @@ export default async function ProgrammeCategoryPage({ params }) {
   const matchingShelters = allShelters.filter((s) =>
     matchesProgram(s, category)
   );
-  const matchingProjects = allProjects.filter(
-    (p) => p.category !== 'welfare_of_needy' && matchesProgram(p, category)
+  const matchingProjects = allProjects.filter((p) =>
+    matchesProgram(p, category)
   );
   const matchingEvents = allEvents.filter((ev) => matchesProgram(ev, category));
 

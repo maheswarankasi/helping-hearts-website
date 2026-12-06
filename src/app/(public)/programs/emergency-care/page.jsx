@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import EmergencyShortTermCare from '@/components/EmergencyShortTermCare';
 import { getProjects } from '@/lib/projects';
 import { getEvents } from '@/lib/events';
@@ -23,10 +24,10 @@ export default async function EmergencyCarePage() {
       getHomeContent(),
     ]);
 
-  const cmsProgram = resolveProgram(allPrograms, 'emergency-care') || {
-    id: 'emergency-care',
-    slug: 'emergency-care',
-  };
+  const cmsProgram = resolveProgram(allPrograms, 'emergency-care');
+  if (!cmsProgram) {
+    notFound();
+  }
 
   const projects = allProjects.filter(
     (p) => p.category !== 'welfare_of_needy' && matchesProgram(p, cmsProgram)

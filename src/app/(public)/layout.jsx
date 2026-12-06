@@ -19,7 +19,7 @@ export default async function PublicLayout({ children }) {
 
         <main className="grow">{children}</main>
 
-        <Footer config={globalConfig} />
+        <Footer config={globalConfig} programs={programs} />
         <BackToTop />
       </div>
     </SiteConfigProvider>

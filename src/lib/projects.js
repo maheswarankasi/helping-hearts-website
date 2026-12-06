@@ -18,88 +18,12 @@ import {
 } from './firestoreUtils';
 import { toPlainText } from './richText';
 
+import { formatCategoryLabel } from './programs';
+
 const COLLECTION = 'projects';
 
-export const PROJECT_CATEGORIES = [
-  {
-    id: 'welfare_of_homeless',
-    label: 'Welfare of Homeless People',
-    shortLabel: 'Homeless Welfare',
-    description:
-      'Add Events, Projects, or Shelters mapped to one of the four Care Pathways.',
-    icon: 'fa-solid fa-house-chimney-medical',
-  },
-  {
-    id: 'welfare_of_needy',
-    label: 'Welfare of Needy People',
-    shortLabel: 'Needy Welfare',
-    description:
-      'Add a community outreach or healthcare Project displayed inline on Our Programs.',
-    icon: 'fa-solid fa-hand-holding-heart',
-  },
-];
-
-export const CARE_PATHWAYS = [
-  {
-    id: 'emergency-care',
-    step: '01',
-    label: 'Emergency Care & Short Term Care',
-    shortLabel: 'Emergency & Short-Term',
-    href: '/programs/emergency-care',
-    icon: 'fa-solid fa-truck-medical',
-    tone: 'red',
-  },
-  {
-    id: 'mid-term',
-    step: '02',
-    label: 'Medium Term Rehabilitation Pathway',
-    shortLabel: 'Medium-Term Rehab',
-    href: '/programs/mid-term',
-    icon: 'fa-solid fa-heart-pulse',
-    tone: 'amber',
-  },
-  {
-    id: 'long-term',
-    step: '03',
-    label: 'Long-Term Residential & Dignified Care',
-    shortLabel: 'Long-Term Care',
-    href: '/programs/long-term',
-    icon: 'fa-solid fa-house-chimney-user',
-    tone: 'blue',
-  },
-  {
-    id: 'livelihood',
-    step: '04',
-    label: 'Livelihood Development & Social Reintegration',
-    shortLabel: 'Livelihood & Reintegration',
-    href: '/programs/livelihood',
-    icon: 'fa-solid fa-seedling',
-    tone: 'emerald',
-  },
-];
-
-export const PATHWAY_MAP = Object.fromEntries(
-  CARE_PATHWAYS.map((pathway) => [pathway.id, pathway])
-);
-
-export function getPathwayInfo(pathwayId) {
-  if (!pathwayId) return null;
-  const key = String(pathwayId).toLowerCase().trim();
-  return PATHWAY_MAP[key] || null;
-}
-
 export function getCategoryLabel(categoryId, programs = []) {
-  if (!categoryId) return 'Welfare of Homeless People';
-  const key = String(categoryId).toLowerCase().trim();
-  if (key === 'welfare_of_needy') return 'Welfare of Needy People';
-  if (key === 'welfare_of_homeless') return 'Welfare of Homeless People';
-  const matched = Array.isArray(programs)
-    ? programs.find((p) => String(p.category || '').toLowerCase().trim() === key && p.categoryLabel)
-    : null;
-  if (matched?.categoryLabel) return matched.categoryLabel;
-  return key
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  return formatCategoryLabel(categoryId || 'welfare_of_homeless', programs);
 }
 
 function toProject(id, data) {
