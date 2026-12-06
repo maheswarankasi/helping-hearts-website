@@ -33,7 +33,7 @@ export default async function ProjectsIndexPage() {
         breadcrumb="Projects"
       />
 
-      <section className="py-16 lg:py-24 bg-brand-cream min-h-[60vh]">
+      <section className="py-16 lg:py-24 bg-brand-cream dark:bg-[#081021] min-h-[60vh] transition-colors">
         <div className="container mx-auto px-4 max-w-6xl">
           <ProjectsDirectory
             projects={directoryProjects}
@@ -43,7 +43,7 @@ export default async function ProjectsIndexPage() {
           <div className="mt-14 text-center">
             <Link
               href="/programs"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-gray-700 hover:text-brand-blue font-bold border border-gray-200 shadow-sm transition"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white dark:bg-[#0f1c36] text-gray-700 dark:text-slate-200 hover:text-brand-blue dark:hover:text-blue-300 font-bold border border-gray-200 dark:border-slate-700 shadow-sm transition"
             >
               <i className="fa-solid fa-arrow-left text-xs"></i>
               Back to Our Programs

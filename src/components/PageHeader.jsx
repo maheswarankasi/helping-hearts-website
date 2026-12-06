@@ -7,7 +7,7 @@ import ScrollReveal from './animations/ScrollReveal';
  */
 export default function PageHeader({ eyebrow, title, description, breadcrumb }) {
   return (
-    <section className="relative pt-36 pb-20 lg:pt-44 lg:pb-28 bg-gradient-to-br from-brand-blue to-[#07205c] overflow-hidden">
+    <section className="relative pt-36 pb-20 lg:pt-44 lg:pb-28 bg-gradient-to-br from-brand-blue to-[#07205c] dark:from-[#0b1c47] dark:to-[#040a18] dark:border-b dark:border-slate-800/70 overflow-hidden">
       <div className="absolute top-0 right-0 w-72 h-72 bg-white opacity-5 rounded-full transform translate-x-1/3 -translate-y-1/3"></div>
       <div className="absolute bottom-0 left-10 w-48 h-48 bg-brand-red opacity-20 rounded-full blur-3xl"></div>
 

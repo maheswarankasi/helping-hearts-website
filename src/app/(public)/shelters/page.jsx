@@ -29,7 +29,7 @@ export default async function PublicSheltersPage() {
         title="Every Home Tells a Story"
         subtitle="Dedicated staff, warm meals, and round-the-clock care across all of our locations in and around Coimbatore."
         showViewAll={false}
-        className="py-20 bg-brand-cream"
+        className="py-20 bg-brand-cream dark:bg-[#081021] transition-colors"
       />
 
       <VolunteerCTA />

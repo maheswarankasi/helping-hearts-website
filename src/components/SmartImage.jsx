@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from 'react';
 import Image from 'next/image';
 import {
   cloudinarySrcSet,
@@ -21,24 +24,12 @@ function canOptimise(src) {
 }
 
 /**
- * Picks the right delivery strategy per image source.
- *
- *   /public files + Unsplash → next/image (our optimiser resizes them)
- *   Cloudinary               → straight to Cloudinary's CDN, which resizes
- *                              it for us via URL transformations
- *   anything else            → plain lazy <img>
- *
- * Admin uploads live on Cloudinary, and routing those through next/image was
- * actively breaking them: the optimiser fetches the source server-side, and
- * that fetch fails behind a TLS-inspecting proxy, returning HTTP 500 and a
- * blank image. Cloudinary already does resizing and format negotiation at its
- * edge, so going direct is both more reliable and one network hop shorter.
- *
- * Pass either `fill` (parent must be positioned) or `width`/`height`.
+ * Picks the right delivery strategy per image source and guards against
+ * empty or broken image URLs so CMS deletions/edits never show broken images.
  */
 export default function SmartImage({
   src,
-  alt,
+  alt = '',
   fill = false,
   width,
   height,
@@ -46,15 +37,38 @@ export default function SmartImage({
   sizes,
   priority = false,
   quality,
+  fallbackIcon = 'fa-solid fa-image',
 }) {
-  if (!src) return null;
+  const cleanSrc = typeof src === 'string' ? src.trim() : '';
+  const [failedSrc, setFailedSrc] = useState(null);
 
-  if (isCloudinaryUrl(src)) {
+  if (!cleanSrc) return null;
+
+  if (failedSrc === cleanSrc) {
+    return (
+      <div
+        role="img"
+        aria-label={alt || 'Image unavailable'}
+        className={
+          fill
+            ? 'absolute inset-0 w-full h-full bg-brand-softblue dark:bg-[#142342] text-brand-blue/50 dark:text-blue-300/50 flex items-center justify-center'
+            : `bg-brand-softblue dark:bg-[#142342] text-brand-blue/50 dark:text-blue-300/50 flex items-center justify-center rounded-xl ${className}`
+        }
+        style={!fill && width && height ? { width, height } : undefined}
+      >
+        <i className={`${fallbackIcon} text-2xl`} aria-hidden="true"></i>
+      </div>
+    );
+  }
+
+  const handleError = () => setFailedSrc(cleanSrc);
+
+  if (isCloudinaryUrl(cleanSrc)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={cloudinaryUrl(src, { width: width ?? 1200, quality })}
-        srcSet={cloudinarySrcSet(src, { quality })}
+        src={cloudinaryUrl(cleanSrc, { width: width ?? 1200, quality })}
+        srcSet={cloudinarySrcSet(cleanSrc, { quality })}
         sizes={sizes ?? (fill ? '100vw' : undefined)}
         alt={alt}
         width={fill ? undefined : width}
@@ -63,6 +77,7 @@ export default function SmartImage({
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
         draggable={false}
+        onError={handleError}
         className={
           fill ? `absolute inset-0 w-full h-full ${className}` : className
         }
@@ -70,19 +85,20 @@ export default function SmartImage({
     );
   }
 
-  if (!canOptimise(src)) {
+  if (!canOptimise(cleanSrc)) {
     return (
       // Deliberately a raw <img>: this is the fallback for hosts the image
       // optimiser is not configured for, where next/image would throw.
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={src}
+        src={cleanSrc}
         alt={alt}
         width={fill ? undefined : width}
         height={fill ? undefined : height}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
         draggable={false}
+        onError={handleError}
         className={
           fill ? `absolute inset-0 w-full h-full ${className}` : className
         }
@@ -92,13 +108,14 @@ export default function SmartImage({
 
   return (
     <Image
-      src={src}
+      src={cleanSrc}
       alt={alt}
       {...(fill ? { fill: true } : { width, height })}
       sizes={sizes}
       priority={priority}
       quality={quality}
       draggable={false}
+      onError={handleError}
       className={className}
     />
   );

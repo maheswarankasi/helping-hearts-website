@@ -34,7 +34,9 @@ export default async function ShelterDetailsPage({ params }) {
 
   if (!shelter) notFound();
 
-  const galleryImages = shelter.images.slice(0);
+  const galleryImages = Array.isArray(shelter.images)
+    ? shelter.images.filter(Boolean)
+    : [];
   const linkedProgram = resolveProgram(allPrograms, shelter);
   const programSlug = linkedProgram?.slug || shelter.category || 'long-term';
   const programHref = `/programs/${programSlug}`;
@@ -46,7 +48,7 @@ export default async function ShelterDetailsPage({ params }) {
   return (
     <>
       {/* Hero banner uses the first uploaded photo */}
-      <section className="relative pt-36 pb-16 lg:pt-44 lg:pb-24 bg-brand-blue overflow-hidden">
+      <section className="relative pt-36 pb-16 lg:pt-44 lg:pb-24 bg-brand-blue dark:bg-[#061028] overflow-hidden">
         {shelter.image && (
           <SmartImage
             src={shelter.image}
@@ -113,23 +115,27 @@ export default async function ShelterDetailsPage({ params }) {
         </div>
       </section>
 
-      <section className="py-16 lg:py-20 bg-brand-cream overflow-hidden">
+      <section className="py-16 lg:py-20 bg-brand-cream dark:bg-[#081021] overflow-hidden transition-colors">
         <div className="container mx-auto px-4 max-w-5xl">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
             <ScrollReveal
               variant="fade-right"
               duration={0.65}
-              className="lg:col-span-2 bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-12"
+              className="lg:col-span-2 bg-white dark:bg-[#0f1c36] rounded-[2.5rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-12"
             >
-              <h2 className="font-heading text-3xl font-black text-gray-900 mb-2">
+              <h2 className="font-heading text-3xl font-black text-gray-900 dark:text-white mb-2">
                 About This Shelter
               </h2>
               <div className="w-16 h-2 bg-brand-red rounded-full mb-8"></div>
 
               <RichText
                 value={shelter.description}
-                className="text-gray-600 leading-relaxed text-lg"
-                fallback={<p className="text-gray-500">Details coming soon.</p>}
+                className="text-gray-600 dark:text-slate-300 leading-relaxed text-lg"
+                fallback={
+                  <p className="text-gray-500 dark:text-slate-400">
+                    Details coming soon.
+                  </p>
+                }
               />
             </ScrollReveal>
 
@@ -140,33 +146,33 @@ export default async function ShelterDetailsPage({ params }) {
               className="space-y-6"
             >
               {shelter.capacity && (
-                <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8">
-                  <div className="text-brand-blue text-3xl mb-4">
-                    <i className={shelter.capacityIcon}></i>
+                <div className="bg-white dark:bg-[#0f1c36] rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8">
+                  <div className="text-brand-blue dark:text-blue-400 text-3xl mb-4">
+                    <i className={shelter.capacityIcon || 'fa-solid fa-bed'}></i>
                   </div>
-                  <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-1">
+                  <p className="text-xs text-gray-500 dark:text-slate-400 font-bold uppercase tracking-widest mb-1">
                     Capacity
                   </p>
-                  <p className="font-heading text-2xl font-bold text-gray-900">
+                  <p className="font-heading text-2xl font-bold text-gray-900 dark:text-white">
                     {shelter.capacity}
                   </p>
                 </div>
               )}
 
               {/* Programme Tier card */}
-              <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8">
-                <div className="text-brand-red text-3xl mb-4">
+              <div className="bg-white dark:bg-[#0f1c36] rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8">
+                <div className="text-brand-red dark:text-rose-400 text-3xl mb-4">
                   <i className="fa-solid fa-diagram-project"></i>
                 </div>
-                <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-1">
+                <p className="text-xs text-gray-500 dark:text-slate-400 font-bold uppercase tracking-widest mb-1">
                   Programme Tier
                 </p>
-                <p className="font-heading text-xl font-bold text-gray-900 mb-3">
+                <p className="font-heading text-xl font-bold text-gray-900 dark:text-white mb-3">
                   {programTitle}
                 </p>
                 <Link
                   href={programHref}
-                  className="group inline-flex items-center gap-2 text-xs font-bold text-brand-blue hover:text-brand-red transition"
+                  className="group inline-flex items-center gap-2 text-xs font-bold text-brand-blue dark:text-blue-300 hover:text-brand-red dark:hover:text-rose-400 transition"
                 >
                   <span>View Programme Objectives</span>
                   <i className="fa-solid fa-arrow-right text-[10px] pt-[2px] transition-transform group-hover:translate-x-1 shrink-0"></i>
@@ -188,7 +194,7 @@ export default async function ShelterDetailsPage({ params }) {
 
           {galleryImages.length > 0 && (
             <ScrollReveal variant="fade-up" className="mt-14">
-              <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-12">
+              <div className="bg-white dark:bg-[#0f1c36] rounded-[2.5rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-12">
                 <PhotoGallery
                   images={galleryImages}
                   title="Shelter Gallery"
@@ -201,7 +207,7 @@ export default async function ShelterDetailsPage({ params }) {
           <ScrollReveal variant="fade-up" className="mt-14 text-center">
             <Link
               href="/shelters"
-              className="inline-flex items-center gap-3 px-8 py-3.5 rounded-full border-2 border-brand-red text-brand-red font-bold font-heading hover:bg-brand-red hover:text-white transition-all shadow-sm hover:-translate-y-1"
+              className="inline-flex items-center gap-3 px-8 py-3.5 rounded-full border-2 border-brand-red dark:border-rose-400 text-brand-red dark:text-rose-400 font-bold font-heading hover:bg-brand-red hover:text-white dark:hover:bg-rose-500 dark:hover:border-rose-500 dark:hover:text-white transition-all shadow-sm hover:-translate-y-1"
             >
               <i className="fa-solid fa-arrow-left"></i> Back to All Shelters
             </Link>

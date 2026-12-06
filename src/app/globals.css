@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Class-based dark mode scoped strictly to .public-theme so the public site
+   (including custom 404) supports Light & Dark mode while /admin remains
+   permanently locked to Light mode with zero style bleed. */
+@custom-variant dark (&:where(.dark .public-theme, .dark .public-theme *, .public-theme.dark, .public-theme.dark *));
+
 /* FontAwesome, self-hosted. Loading this from cdnjs cost ~6.5s of blocked
    first paint: React discovered the <link> late, and it is render-blocking on
    a third-party origin. Bundled here it ships inside the stylesheet Next
@@ -55,6 +60,13 @@ html {
   scroll-behavior: smooth;
 }
 
+html.dark:has(.public-theme),
+html.dark:has(.public-theme) body {
+  background-color: #081021;
+  color: #cbd5e1;
+  color-scheme: dark;
+}
+
 body.modal-open {
   overflow: hidden;
 }
@@ -98,11 +110,25 @@ body.modal-open {
   -webkit-backdrop-filter: blur(12px);
 }
 
+.dark .public-theme .glass-nav {
+  background: rgba(12, 22, 43, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
 .hero-overlay {
   background: linear-gradient(
     to right,
     rgba(10, 48, 133, 0.95),
     rgba(10, 48, 133, 0.65)
+  );
+}
+
+.dark .public-theme .hero-overlay {
+  background: linear-gradient(
+    to right,
+    rgba(6, 16, 40, 0.94),
+    rgba(10, 32, 82, 0.72)
   );
 }
 

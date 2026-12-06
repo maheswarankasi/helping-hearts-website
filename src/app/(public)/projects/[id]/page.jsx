@@ -22,8 +22,8 @@ export async function generateMetadata({ params }) {
   }
 
   return {
-    title: `${project.titleText} | Helping Hearts NGO`,
-    description: project.descriptionText.slice(0, 160),
+    title: `${project.titleText || 'Project'} | Helping Hearts NGO`,
+    description: (project.descriptionText || '').slice(0, 160),
   };
 }
 
@@ -44,13 +44,16 @@ export default async function ProjectDetailsPage({ params }) {
     linkedProgram?.category || project.category,
     allPrograms
   );
+  const hasDescription = !isRichEmpty(project.description);
   const hasBenefits = !isRichEmpty(project.benefits);
-  const galleryImages = project.images ?? [];
+  const galleryImages = Array.isArray(project.images)
+    ? project.images.filter(Boolean)
+    : [];
 
   return (
     <>
       {/* Hero Banner */}
-      <section className="relative pt-36 pb-16 lg:pt-44 lg:pb-24 bg-brand-blue overflow-hidden">
+      <section className="relative pt-36 pb-16 lg:pt-44 lg:pb-24 bg-brand-blue dark:bg-[#061028] overflow-hidden">
         {project.image && (
           <SmartImage
             src={project.image}
@@ -104,37 +107,47 @@ export default async function ProjectDetailsPage({ params }) {
       </section>
 
       {/* Main Content */}
-      <section className="py-16 lg:py-20 bg-brand-cream overflow-hidden">
+      <section className="py-16 lg:py-20 bg-brand-cream dark:bg-[#081021] overflow-hidden transition-colors">
         <div className="container mx-auto px-4 max-w-5xl space-y-10">
           {/* Project Description */}
-          <ScrollReveal variant="fade-up">
-            <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-12">
-              <h2 className="font-heading text-2xl md:text-3xl font-black text-gray-900 mb-2">
-                About This Project
-              </h2>
-              <div className="w-16 h-1.5 bg-brand-red rounded-full mb-8"></div>
+          {(hasDescription || hasBenefits) && (
+            <ScrollReveal variant="fade-up">
+              <div className="bg-white dark:bg-[#0f1c36] rounded-[2.5rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-12">
+                <h2 className="font-heading text-2xl md:text-3xl font-black text-gray-900 dark:text-white mb-2">
+                  About This Project
+                </h2>
+                <div className="w-16 h-1.5 bg-brand-red rounded-full mb-8"></div>
 
-              <RichText
-                value={project.description}
-                className="text-gray-700 leading-relaxed text-base md:text-lg"
-              />
-
-              {hasBenefits && (
-                <div className="mt-8 pt-6 border-t border-gray-100 text-sm md:text-base font-bold text-brand-blue flex items-start gap-2.5">
-                  <i className="fa-solid fa-chart-simple mt-1 shrink-0"></i>
+                {hasDescription && (
                   <RichText
-                    value={project.benefits}
-                    className="[&>p]:mb-2 [&>p:last-child]:mb-0 [&_ul]:mb-0 [&_ol]:mb-0"
+                    value={project.description}
+                    className="text-gray-700 dark:text-slate-300 leading-relaxed text-base md:text-lg"
                   />
-                </div>
-              )}
-            </div>
-          </ScrollReveal>
+                )}
+
+                {hasBenefits && (
+                  <div
+                    className={`${
+                      hasDescription
+                        ? 'mt-8 pt-6 border-t border-gray-100 dark:border-slate-800'
+                        : ''
+                    } text-sm md:text-base font-bold text-brand-blue dark:text-blue-300 flex items-start gap-2.5`}
+                  >
+                    <i className="fa-solid fa-chart-simple mt-1 shrink-0"></i>
+                    <RichText
+                      value={project.benefits}
+                      className="[&>p]:mb-2 [&>p:last-child]:mb-0 [&_ul]:mb-0 [&_ol]:mb-0"
+                    />
+                  </div>
+                )}
+              </div>
+            </ScrollReveal>
+          )}
 
           {/* Multi-Image Photo Gallery */}
           {galleryImages.length > 0 && (
             <ScrollReveal variant="fade-up">
-              <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-12">
+              <div className="bg-white dark:bg-[#0f1c36] rounded-[2.5rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-12">
                 <PhotoGallery
                   images={galleryImages}
                   title="Project Gallery"
@@ -151,7 +164,7 @@ export default async function ProjectDetailsPage({ params }) {
           >
             <Link
               href="/projects"
-              className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full border-2 border-brand-blue text-brand-blue font-bold font-heading hover:bg-brand-blue hover:text-white transition-all shadow-sm"
+              className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full border-2 border-brand-blue dark:border-blue-400 text-brand-blue dark:text-blue-300 font-bold font-heading hover:bg-brand-blue hover:text-white dark:hover:bg-blue-500 dark:hover:border-blue-500 dark:hover:text-white transition-all shadow-sm"
             >
               <i className="fa-solid fa-arrow-left text-xs"></i>
               All Projects

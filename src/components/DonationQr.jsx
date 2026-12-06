@@ -78,8 +78,8 @@ export default function DonationQr({ amount, note }) {
           )}
         </div>
 
-        <p className="text-center text-xs text-gray-500 mt-4">
-          <i className="fa-solid fa-circle-check text-green-600 mr-1"></i>
+        <p className="text-center text-xs text-gray-500 dark:text-slate-400 mt-4">
+          <i className="fa-solid fa-circle-check text-green-600 dark:text-emerald-400 mr-1"></i>
           The amount is already built into this code — your app will show it.
         </p>
 
@@ -98,7 +98,7 @@ export default function DonationQr({ amount, note }) {
   if (donation.qrImage) {
     return (
       <div>
-        <div className="bg-white border-4 border-brand-softblue rounded-[2rem] p-6 max-w-xs mx-auto">
+        <div className="bg-white border-4 border-brand-softblue dark:border-slate-700 rounded-[2rem] p-6 max-w-xs mx-auto">
           <SmartImage
             src={donation.qrImage}
             alt={`UPI QR code for donating to ${donation.payeeName || siteConfig.name}`}
@@ -107,7 +107,7 @@ export default function DonationQr({ amount, note }) {
             className="w-full h-auto rounded-xl"
           />
         </div>
-        <p className="text-center text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mt-4">
+        <p className="text-center text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl px-4 py-3 mt-4">
           <i className="fa-solid fa-circle-exclamation mr-1"></i>
           This is a fixed QR code, so please type the amount into your UPI app
           yourself.
@@ -118,9 +118,9 @@ export default function DonationQr({ amount, note }) {
 
   // 3. Nothing configured yet.
   return (
-    <div className="bg-brand-cream border-2 border-dashed border-gray-300 rounded-[2rem] p-8 text-center max-w-xs mx-auto">
-      <i className="fa-solid fa-qrcode text-5xl text-gray-300 mb-4"></i>
-      <p className="text-sm text-gray-600 font-medium">
+    <div className="bg-brand-cream dark:bg-[#142342] border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-[2rem] p-8 text-center max-w-xs mx-auto">
+      <i className="fa-solid fa-qrcode text-5xl text-gray-300 dark:text-slate-600 mb-4"></i>
+      <p className="text-sm text-gray-600 dark:text-slate-300 font-medium">
         Our payment QR code is being set up. Please use the details below, or
         call our office to donate.
       </p>

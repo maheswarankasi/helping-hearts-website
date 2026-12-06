@@ -48,9 +48,11 @@ export default async function DonatePage() {
     getImpactContent(),
   ]);
 
-  const allocations = Array.isArray(siteInfo.donation?.allocations)
-    ? siteInfo.donation.allocations
-    : [];
+  const allocations = (
+    Array.isArray(siteInfo.donation?.allocations)
+      ? siteInfo.donation.allocations
+      : []
+  ).filter((item) => item && (item.label?.trim() || item.description?.trim()));
   const foundedYear = Number(siteInfo.foundedYear) || 2009;
 
   return (
@@ -63,21 +65,21 @@ export default async function DonatePage() {
       />
 
       {/* Primary CTA + how the money is used */}
-      <section className="py-16 lg:py-20 bg-brand-cream overflow-hidden">
+      <section className="py-16 lg:py-20 bg-brand-cream dark:bg-[#081021] overflow-hidden transition-colors">
         <div className="container mx-auto px-4 max-w-6xl">
           <ScrollReveal variant="fade-up" duration={0.65} className="mb-16">
-            <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-14 text-center">
-              <h2 className="font-heading text-3xl md:text-4xl font-black text-gray-900 mb-4">
+            <div className="bg-white dark:bg-[#0f1c36] rounded-[2.5rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-14 text-center">
+              <h2 className="font-heading text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-4">
                 Ready to make a difference?
               </h2>
-              <p className="text-gray-500 text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
+              <p className="text-gray-500 dark:text-slate-400 text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
                 Donating takes under a minute. Share a few details, scan our UPI
                 QR code, and your gift goes straight into the work, no
                 middlemen, no processing fees taken out.
               </p>
               <DonateCTA />
-              <p className="text-sm text-gray-500 mt-6">
-                <i className="fa-solid fa-shield-halved text-brand-blue mr-2"></i>
+              <p className="text-sm text-gray-500 dark:text-slate-400 mt-6">
+                <i className="fa-solid fa-shield-halved text-brand-blue dark:text-blue-300 mr-2"></i>
                 No payment gateway, no card details and you pay directly from your
                 own UPI app.
               </p>
@@ -87,28 +89,32 @@ export default async function DonatePage() {
           {allocations.length > 0 && (
             <>
               <ScrollReveal variant="fade-up" className="text-center mb-14">
-                <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 mb-4">
+                <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-4">
                   Where Your Money Goes
                 </h2>
                 <div className="w-16 h-2 bg-brand-red mx-auto rounded-full mb-6"></div>
-                <p className="text-lg text-gray-500 max-w-2xl mx-auto">
+                <p className="text-lg text-gray-500 dark:text-slate-400 max-w-2xl mx-auto">
                   We keep administration lean so that the overwhelming majority of
                   every donation reaches our residents directly.
                 </p>
               </ScrollReveal>
 
-              <ScrollStagger className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <ScrollStagger
+                className={`grid grid-cols-1 ${
+                  allocations.length === 1 ? 'max-w-2xl mx-auto' : 'md:grid-cols-2'
+                } gap-8`}
+              >
                 {allocations.map((item, index) => (
                   <ScrollStaggerItem
-                    key={item.id || item.label}
+                    key={item.id || item.label || index}
                     className="h-full"
                   >
-                    <div className="bg-white p-8 rounded-[2rem] shadow-xl shadow-gray-200/50 border border-gray-100 flex gap-6 group hover:-translate-y-2 transition-transform duration-300 h-full">
+                    <div className="bg-white dark:bg-[#0f1c36] p-8 rounded-[2rem] shadow-xl shadow-gray-200/50 dark:shadow-black/40 border border-gray-100 dark:border-slate-800 flex gap-6 group hover:-translate-y-2 transition-all duration-300 h-full">
                       <div
                         className={`w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 group-hover:scale-110 group-hover:text-white ${
                           index % 2 === 0
-                            ? 'bg-brand-softblue text-brand-blue group-hover:bg-brand-blue'
-                            : 'bg-red-50 text-brand-red group-hover:bg-brand-red'
+                            ? 'bg-brand-softblue text-brand-blue group-hover:bg-brand-blue dark:bg-blue-500/15 dark:text-blue-300 dark:group-hover:bg-blue-600'
+                            : 'bg-red-50 text-brand-red group-hover:bg-brand-red dark:bg-red-500/15 dark:text-rose-400 dark:group-hover:bg-brand-red'
                         }`}
                       >
                         <i
@@ -118,10 +124,10 @@ export default async function DonatePage() {
                         ></i>
                       </div>
                       <div>
-                        <h3 className="font-heading text-xl font-bold text-gray-900 mb-2">
+                        <h3 className="font-heading text-xl font-bold text-gray-900 dark:text-white mb-2">
                           {item.label}
                         </h3>
-                        <p className="text-gray-600 leading-relaxed">
+                        <p className="text-gray-600 dark:text-slate-300 leading-relaxed">
                           {item.description}
                         </p>
                       </div>
@@ -142,14 +148,14 @@ export default async function DonatePage() {
           impact.donateSubtitle ||
           'These are the figures behind the work your donation funds.'
         }
-        className="py-16 lg:py-20 bg-white border-y border-gray-100"
+        className="py-16 lg:py-20 bg-white dark:bg-[#0d172c] border-y border-gray-100 dark:border-slate-800/80 transition-colors"
       />
 
       {/* How donating works */}
-      <section className="py-16 lg:py-20 bg-brand-cream overflow-hidden">
+      <section className="py-16 lg:py-20 bg-brand-cream dark:bg-[#081021] overflow-hidden transition-colors">
         <div className="container mx-auto px-4 max-w-6xl">
           <ScrollReveal variant="fade-up" className="text-center mb-14">
-            <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 mb-4">
+            <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-4">
               How Donating Works
             </h2>
             <div className="w-16 h-2 bg-brand-red mx-auto rounded-full mb-6"></div>
@@ -158,13 +164,13 @@ export default async function DonatePage() {
           <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-14">
             {steps.map((step) => (
               <ScrollStaggerItem key={step.number}>
-                <span className="font-heading font-black text-5xl block mb-3 drop-shadow-sm text-brand-blue">
+                <span className="font-heading font-black text-5xl block mb-3 drop-shadow-sm text-brand-blue dark:text-blue-300">
                   {step.number}
                 </span>
-                <h3 className="font-heading text-xl font-bold text-gray-900 mb-2">
+                <h3 className="font-heading text-xl font-bold text-gray-900 dark:text-white mb-2">
                   {step.title}
                 </h3>
-                <p className="text-gray-600 text-sm leading-relaxed">
+                <p className="text-gray-600 dark:text-slate-300 text-sm leading-relaxed">
                   {step.description}
                 </p>
               </ScrollStaggerItem>
@@ -173,49 +179,57 @@ export default async function DonatePage() {
 
           {/* Safety notice */}
           <ScrollReveal variant="zoom-in" duration={0.65}>
-            <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-12">
-              <h3 className="font-heading text-2xl md:text-3xl font-black text-gray-900 mb-2">
+            <div className="bg-white dark:bg-[#0f1c36] rounded-[2.5rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-12">
+              <h3 className="font-heading text-2xl md:text-3xl font-black text-gray-900 dark:text-white mb-2">
                 Please donate safely
               </h3>
               <div className="w-12 h-1.5 bg-brand-red rounded-full mb-6"></div>
-              <ul className="space-y-4 text-gray-600 leading-relaxed">
+              <ul className="space-y-4 text-gray-600 dark:text-slate-300 leading-relaxed">
                 <li className="flex items-start gap-3">
-                  <i className="fa-solid fa-circle-check text-brand-red mt-1 shrink-0"></i>
+                  <i className="fa-solid fa-circle-check text-brand-red dark:text-rose-400 mt-1 shrink-0"></i>
                   <p>
-                    We will <strong>never</strong> ask for your card number, CVV,
+                    We will <strong className="text-gray-900 dark:text-white">never</strong> ask for your card number, CVV,
                     UPI PIN, OTP, or net-banking password. Anyone who does is not
                     us.
                   </p>
                 </li>
                 <li className="flex items-start gap-3">
-                  <i className="fa-solid fa-circle-check text-brand-red mt-1 shrink-0"></i>
+                  <i className="fa-solid fa-circle-check text-brand-red dark:text-rose-400 mt-1 shrink-0"></i>
                   <p>
                     Donate only through the QR code shown on this website, or
-                    through details confirmed directly by our office on{' '}
-                    <span className="font-semibold">{siteInfo.phone}</span>.
+                    through details confirmed directly by our office
+                    {siteInfo.phone ? (
+                      <>
+                        {' '}on{' '}
+                        <span className="font-semibold text-gray-900 dark:text-white">
+                          {siteInfo.phone}
+                        </span>
+                      </>
+                    ) : null}
+                    .
                   </p>
                 </li>
                 <li className="flex items-start gap-3">
-                  <i className="fa-solid fa-circle-check text-brand-red mt-1 shrink-0"></i>
+                  <i className="fa-solid fa-circle-check text-brand-red dark:text-rose-400 mt-1 shrink-0"></i>
                   <p>
                     We cannot take responsibility for money given to any
                     individual or account we have not authorised.
                   </p>
                 </li>
                 <li className="flex items-start gap-3">
-                  <i className="fa-solid fa-circle-check text-brand-red mt-1 shrink-0"></i>
+                  <i className="fa-solid fa-circle-check text-brand-red dark:text-rose-400 mt-1 shrink-0"></i>
                   <p>
                     Read our{' '}
                     <Link
                       href="/terms"
-                      className="text-brand-blue font-semibold hover:underline"
+                      className="text-brand-blue dark:text-blue-300 font-semibold hover:underline"
                     >
                       Terms &amp; Conditions
                     </Link>{' '}
                     and{' '}
                     <Link
                       href="/privacy-policy"
-                      className="text-brand-blue font-semibold hover:underline"
+                      className="text-brand-blue dark:text-blue-300 font-semibold hover:underline"
                     >
                       Privacy Policy{' '}
                     </Link>
@@ -229,10 +243,10 @@ export default async function DonatePage() {
       </section>
 
       {/* Closing CTA */}
-      <section className="py-20 bg-white overflow-hidden">
+      <section className="py-20 bg-white dark:bg-[#0d172c] overflow-hidden transition-colors">
         <div className="container mx-auto px-4 max-w-6xl">
           <ScrollReveal variant="zoom-in" duration={0.65}>
-            <div className="bg-gradient-to-br from-brand-blue to-[#07205c] rounded-[3rem] md:rounded-[5rem] p-10 md:p-20 relative overflow-hidden text-center shadow-2xl">
+            <div className="bg-gradient-to-br from-brand-blue to-[#07205c] dark:from-[#0f265c] dark:to-[#081534] dark:border dark:border-blue-900/60 rounded-[3rem] md:rounded-[5rem] p-10 md:p-20 relative overflow-hidden text-center shadow-2xl">
               <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full translate-x-1/2 -translate-y-1/2"></div>
               <div className="absolute bottom-0 left-10 w-40 h-40 bg-brand-red opacity-20 rounded-full blur-2xl"></div>
 

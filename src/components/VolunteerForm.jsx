@@ -111,29 +111,29 @@ export default function VolunteerForm() {
   };
 
   const fieldClasses = (name) =>
-    `w-full rounded-2xl border bg-brand-cream/60 px-5 py-3.5 text-gray-800 placeholder:text-gray-400 outline-none transition focus:bg-white focus:ring-4 ${
+    `w-full rounded-2xl border bg-brand-cream/60 dark:bg-[#142342] px-5 py-3.5 text-gray-800 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 outline-none transition focus:bg-white dark:focus:bg-[#192b50] focus:ring-4 ${
       errors[name]
-        ? 'border-brand-red focus:ring-red-100'
-        : 'border-gray-200 focus:border-brand-blue focus:ring-blue-100'
+        ? 'border-brand-red focus:ring-red-100 dark:focus:ring-red-900/40'
+        : 'border-gray-200 dark:border-slate-700 focus:border-brand-blue dark:focus:border-blue-400 focus:ring-blue-100 dark:focus:ring-blue-900/40'
     }`;
 
   if (isDone) {
     return (
       <div className="text-center py-10">
-        <div className="w-20 h-20 mx-auto rounded-full bg-green-50 text-green-600 flex items-center justify-center text-4xl mb-6">
+        <div className="w-20 h-20 mx-auto rounded-full bg-green-50 dark:bg-emerald-500/15 text-green-600 dark:text-emerald-400 flex items-center justify-center text-4xl mb-6">
           <i className="fa-solid fa-circle-check"></i>
         </div>
-        <h3 className="font-heading text-3xl font-black text-gray-900 mb-4">
+        <h3 className="font-heading text-3xl font-black text-gray-900 dark:text-white mb-4">
           Welcome to the family!
         </h3>
-        <p className="text-gray-600 max-w-md mx-auto mb-8 leading-relaxed">
+        <p className="text-gray-600 dark:text-slate-300 max-w-md mx-auto mb-8 leading-relaxed">
           Your details have reached us. One of our coordinators will get in
           touch with you soon to talk through the next steps.
         </p>
         <button
           type="button"
           onClick={() => setIsDone(false)}
-          className="inline-flex items-center gap-3 px-8 py-3.5 rounded-full border-2 border-brand-blue text-brand-blue font-bold font-heading hover:bg-brand-blue hover:text-white transition-all"
+          className="inline-flex items-center gap-3 px-8 py-3.5 rounded-full border-2 border-brand-blue dark:border-blue-400 text-brand-blue dark:text-blue-300 font-bold font-heading hover:bg-brand-blue hover:text-white dark:hover:bg-blue-500 dark:hover:border-blue-500 transition-all"
         >
           Sign up someone else
         </button>
@@ -145,9 +145,9 @@ export default function VolunteerForm() {
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label htmlFor="name" className="block text-sm font-bold text-gray-700 mb-2">
-            <i className="fa-solid fa-user text-brand-blue mr-2"></i>
-            Full Name <span className="text-brand-red">*</span>
+          <label htmlFor="name" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
+            <i className="fa-solid fa-user text-brand-blue dark:text-blue-300 mr-2"></i>
+            Full Name <span className="text-brand-red dark:text-rose-400">*</span>
           </label>
           <input
             id="name"
@@ -164,9 +164,9 @@ export default function VolunteerForm() {
         </div>
 
         <div>
-          <label htmlFor="email" className="block text-sm font-bold text-gray-700 mb-2">
-            <i className="fa-solid fa-envelope text-brand-blue mr-2"></i>
-            Email Address <span className="text-brand-red">*</span>
+          <label htmlFor="email" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
+            <i className="fa-solid fa-envelope text-brand-blue dark:text-blue-300 mr-2"></i>
+            Email Address <span className="text-brand-red dark:text-rose-400">*</span>
           </label>
           <input
             id="email"
@@ -183,9 +183,9 @@ export default function VolunteerForm() {
         </div>
 
         <div>
-          <label htmlFor="phone" className="block text-sm font-bold text-gray-700 mb-2">
-            <i className="fa-solid fa-phone text-brand-blue mr-2"></i>
-            Mobile Number <span className="text-brand-red">*</span>
+          <label htmlFor="phone" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
+            <i className="fa-solid fa-phone text-brand-blue dark:text-blue-300 mr-2"></i>
+            Mobile Number <span className="text-brand-red dark:text-rose-400">*</span>
           </label>
           <input
             id="phone"
@@ -201,9 +201,9 @@ export default function VolunteerForm() {
         </div>
 
         <div className="md:col-span-2">
-          <label htmlFor="address" className="block text-sm font-bold text-gray-700 mb-2">
-            <i className="fa-solid fa-map-location-dot text-brand-blue mr-2"></i>
-            Address <span className="text-brand-red">*</span>
+          <label htmlFor="address" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
+            <i className="fa-solid fa-map-location-dot text-brand-blue dark:text-blue-300 mr-2"></i>
+            Address <span className="text-brand-red dark:text-rose-400">*</span>
           </label>
           <textarea
             id="address"
@@ -220,9 +220,9 @@ export default function VolunteerForm() {
         </div>
 
         <div>
-          <label htmlFor="city" className="block text-sm font-bold text-gray-700 mb-2">
-            <i className="fa-solid fa-location-dot text-brand-blue mr-2"></i>
-            City <span className="text-brand-red">*</span>
+          <label htmlFor="city" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
+            <i className="fa-solid fa-location-dot text-brand-blue dark:text-blue-300 mr-2"></i>
+            City <span className="text-brand-red dark:text-rose-400">*</span>
           </label>
           <input
             id="city"
@@ -239,10 +239,10 @@ export default function VolunteerForm() {
         </div>
 
         <div>
-          <label htmlFor="interest" className="block text-sm font-bold text-gray-700 mb-2">
-            <i className="fa-solid fa-hand-holding-heart text-brand-blue mr-2"></i>
+          <label htmlFor="interest" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
+            <i className="fa-solid fa-hand-holding-heart text-brand-blue dark:text-blue-300 mr-2"></i>
             How would you like to help?{' '}
-            <span className="text-brand-red">*</span>
+            <span className="text-brand-red dark:text-rose-400">*</span>
           </label>
           <select
             id="interest"
@@ -266,10 +266,10 @@ export default function VolunteerForm() {
         <div>
           <label
             htmlFor="availability"
-            className="block text-sm font-bold text-gray-700 mb-2"
+            className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2"
           >
-            <i className="fa-solid fa-clock text-brand-blue mr-2"></i>
-            Availability <span className="text-brand-red">*</span>
+            <i className="fa-solid fa-clock text-brand-blue dark:text-blue-300 mr-2"></i>
+            Availability <span className="text-brand-red dark:text-rose-400">*</span>
           </label>
           <select
             id="availability"
@@ -294,10 +294,10 @@ export default function VolunteerForm() {
       </div>
 
       <div>
-        <label htmlFor="message" className="block text-sm font-bold text-gray-700 mb-2">
-          <i className="fa-solid fa-comment-dots text-brand-blue mr-2"></i>
+        <label htmlFor="message" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
+          <i className="fa-solid fa-comment-dots text-brand-blue dark:text-blue-300 mr-2"></i>
           Anything else you would like us to know?{' '}
-          <span className="text-gray-400 font-medium">(optional)</span>
+          <span className="text-gray-400 dark:text-slate-500 font-medium">(optional)</span>
         </label>
         <textarea
           id="message"
@@ -312,7 +312,7 @@ export default function VolunteerForm() {
       {saveError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-brand-red font-medium flex items-start gap-3"
+          className="rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-5 py-4 text-brand-red dark:text-rose-300 font-medium flex items-start gap-3"
         >
           <i className="fa-solid fa-circle-exclamation mt-0.5"></i>
           <span>{saveError}</span>
@@ -335,8 +335,8 @@ export default function VolunteerForm() {
             </>
           )}
         </button>
-        <p className="text-sm text-gray-500">
-          Fields marked <span className="text-brand-red font-bold">*</span> are
+        <p className="text-sm text-gray-500 dark:text-slate-400">
+          Fields marked <span className="text-brand-red dark:text-rose-400 font-bold">*</span> are
           required.
         </p>
       </div>

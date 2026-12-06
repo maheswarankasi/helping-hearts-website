@@ -187,24 +187,24 @@ export default function DonationModal({ onClose }) {
   }, [donation.upiId]);
 
   const fieldClasses = (name) =>
-    `w-full rounded-xl border bg-brand-cream/60 px-4 py-3 text-gray-800 placeholder:text-gray-400 outline-none transition focus:bg-white focus:ring-4 ${
+    `w-full rounded-xl border bg-brand-cream/60 dark:bg-[#142342] px-4 py-3 text-gray-800 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 outline-none transition focus:bg-white dark:focus:bg-[#192b50] focus:ring-4 ${
       errors[name]
-        ? 'border-brand-red focus:ring-red-100'
-        : 'border-gray-200 focus:border-brand-blue focus:ring-blue-100'
+        ? 'border-brand-red focus:ring-red-100 dark:focus:ring-red-900/40'
+        : 'border-gray-200 dark:border-slate-700 focus:border-brand-blue dark:focus:border-blue-400 focus:ring-blue-100 dark:focus:ring-blue-900/40'
     }`;
 
   if (!mounted) return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] overflow-y-auto overflow-x-hidden"
+      className="public-theme fixed inset-0 z-[9999] overflow-y-auto overflow-x-hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby="donation-modal-title"
     >
       {/* Full-viewport fixed backdrop covering entire screen */}
       <div
-        className="fixed inset-0 bg-gray-900/70 backdrop-blur-sm transition-opacity pointer-events-auto"
+        className="fixed inset-0 bg-gray-900/70 dark:bg-black/80 backdrop-blur-sm transition-opacity pointer-events-auto"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -213,14 +213,14 @@ export default function DonationModal({ onClose }) {
       <div className="flex min-h-full items-center justify-center p-4 sm:p-6 text-center pointer-events-none">
         {/* Modal card */}
         <div
-          className="relative bg-white rounded-[2rem] w-full max-w-xl shadow-2xl max-h-[92vh] overflow-y-auto text-left pointer-events-auto transform transition-all"
+          className="relative bg-white dark:bg-[#0f1c36] dark:border dark:border-slate-800 rounded-[2rem] w-full max-w-xl shadow-2xl max-h-[92vh] overflow-y-auto text-left pointer-events-auto transform transition-all"
           onClick={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-4 right-4 w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-700 hover:bg-brand-red hover:text-white transition z-10"
+            className="absolute top-4 right-4 w-10 h-10 bg-gray-100 dark:bg-[#142342] rounded-full flex items-center justify-center text-gray-700 dark:text-slate-200 hover:bg-brand-red hover:text-white transition z-10"
           >
             <i className="fa-solid fa-xmark"></i>
           </button>
@@ -230,12 +230,12 @@ export default function DonationModal({ onClose }) {
             <>
               <h3
                 id="donation-modal-title"
-                className="font-heading text-3xl font-black text-gray-900 mb-2"
+                className="font-heading text-3xl font-black text-gray-900 dark:text-white mb-2"
               >
                 Make a Donation
               </h3>
               <div className="w-12 h-1.5 bg-brand-red rounded-full mb-4"></div>
-              <p className="text-gray-500 mb-8">
+              <p className="text-gray-500 dark:text-slate-400 mb-8">
                 Tell us a little about yourself so we can send your receipt.
                 You&apos;ll get our payment QR code on the next step.
               </p>
@@ -245,9 +245,9 @@ export default function DonationModal({ onClose }) {
                   <div>
                     <label
                       htmlFor="donor-name"
-                      className="block text-sm font-bold text-gray-700 mb-1.5"
+                      className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1.5"
                     >
-                      Full Name <span className="text-brand-red">*</span>
+                      Full Name <span className="text-brand-red dark:text-rose-400">*</span>
                     </label>
                     <input
                       id="donor-name"
@@ -264,9 +264,9 @@ export default function DonationModal({ onClose }) {
                   <div>
                     <label
                       htmlFor="donor-phone"
-                      className="block text-sm font-bold text-gray-700 mb-1.5"
+                      className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1.5"
                     >
-                      Mobile <span className="text-brand-red">*</span>
+                      Mobile <span className="text-brand-red dark:text-rose-400">*</span>
                     </label>
                     <input
                       id="donor-phone"
@@ -283,9 +283,9 @@ export default function DonationModal({ onClose }) {
                 <div>
                   <label
                     htmlFor="donor-email"
-                    className="block text-sm font-bold text-gray-700 mb-1.5"
+                    className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1.5"
                   >
-                    Email <span className="text-brand-red">*</span>
+                    Email <span className="text-brand-red dark:text-rose-400">*</span>
                   </label>
                   <input
                     id="donor-email"
@@ -300,8 +300,8 @@ export default function DonationModal({ onClose }) {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    Identity Proof <span className="text-brand-red">*</span>
+                  <label className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1.5">
+                    Identity Proof <span className="text-brand-red dark:text-rose-400">*</span>
                   </label>
                   <div className="flex gap-2 mb-3" role="radiogroup" aria-label="Identity proof type">
                     {ID_TYPE_OPTIONS.map((option) => {
@@ -315,8 +315,8 @@ export default function DonationModal({ onClose }) {
                           onClick={() => handleIdTypeChange(option.value)}
                           className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-bold border transition ${
                             isSelected
-                              ? 'bg-brand-blue text-white border-brand-blue'
-                              : 'bg-brand-cream text-gray-600 border-gray-200 hover:border-brand-blue'
+                              ? 'bg-brand-blue text-white border-brand-blue dark:bg-blue-600 dark:border-blue-500'
+                              : 'bg-brand-cream dark:bg-[#142342] text-gray-600 dark:text-slate-300 border-gray-200 dark:border-slate-700 hover:border-brand-blue dark:hover:border-blue-400'
                           }`}
                         >
                           <i
@@ -332,10 +332,10 @@ export default function DonationModal({ onClose }) {
 
                   <label
                     htmlFor="donor-id-number"
-                    className="block text-sm font-bold text-gray-700 mb-1.5"
+                    className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1.5"
                   >
                     {idLabel(values.idType)}{' '}
-                    <span className="text-brand-red">*</span>
+                    <span className="text-brand-red dark:text-rose-400">*</span>
                   </label>
                   <input
                     id="donor-id-number"
@@ -346,7 +346,7 @@ export default function DonationModal({ onClose }) {
                     className={`${fieldClasses('idNumber')} uppercase tracking-wider`}
                   />
                   <FieldError message={errors.idNumber} />
-                  <p className="mt-1.5 text-xs text-gray-500">
+                  <p className="mt-1.5 text-xs text-gray-500 dark:text-slate-400">
                     Required so we can issue a valid donation receipt.
                   </p>
                 </div>
@@ -354,9 +354,9 @@ export default function DonationModal({ onClose }) {
                 <div>
                   <label
                     htmlFor="donor-address"
-                    className="block text-sm font-bold text-gray-700 mb-1.5"
+                    className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1.5"
                   >
-                    Address <span className="text-brand-red">*</span>
+                    Address <span className="text-brand-red dark:text-rose-400">*</span>
                   </label>
                   <textarea
                     id="donor-address"
@@ -373,9 +373,9 @@ export default function DonationModal({ onClose }) {
                 <div>
                   <label
                     htmlFor="donor-amount"
-                    className="block text-sm font-bold text-gray-700 mb-1.5"
+                    className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1.5"
                   >
-                    Amount (₹) <span className="text-brand-red">*</span>
+                    Amount (₹) <span className="text-brand-red dark:text-rose-400">*</span>
                   </label>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {QUICK_AMOUNTS.map((amount) => (
@@ -389,8 +389,8 @@ export default function DonationModal({ onClose }) {
                         }
                         className={`px-4 py-1.5 rounded-full text-sm font-bold border transition ${
                           String(values.amount) === String(amount)
-                            ? 'bg-brand-blue text-white border-brand-blue'
-                            : 'bg-brand-cream text-brand-blue border-gray-200 hover:border-brand-blue'
+                            ? 'bg-brand-blue text-white border-brand-blue dark:bg-blue-600 dark:border-blue-500'
+                            : 'bg-brand-cream dark:bg-[#142342] text-brand-blue dark:text-blue-300 border-gray-200 dark:border-slate-700 hover:border-brand-blue dark:hover:border-blue-400'
                         }`}
                       >
                         ₹{amount.toLocaleString('en-IN')}
@@ -415,10 +415,10 @@ export default function DonationModal({ onClose }) {
                 <div>
                   <label
                     htmlFor="donor-message"
-                    className="block text-sm font-bold text-gray-700 mb-1.5"
+                    className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1.5"
                   >
                     Message{' '}
-                    <span className="text-gray-400 font-medium">(optional)</span>
+                    <span className="text-gray-400 dark:text-slate-500 font-medium">(optional)</span>
                   </label>
                   <textarea
                     id="donor-message"
@@ -430,8 +430,8 @@ export default function DonationModal({ onClose }) {
                   />
                 </div>
 
-                <p className="text-xs text-gray-500 leading-relaxed bg-brand-cream rounded-xl p-4">
-                  <i className="fa-solid fa-shield-halved text-brand-blue mr-2"></i>
+                <p className="text-xs text-gray-500 dark:text-slate-300 leading-relaxed bg-brand-cream dark:bg-[#142342] dark:border dark:border-slate-800 rounded-xl p-4">
+                  <i className="fa-solid fa-shield-halved text-brand-blue dark:text-blue-300 mr-2"></i>
                   We never ask for your card number, UPI PIN, OTP, or bank
                   password. You pay directly from your own UPI app by scanning
                   our QR code.
@@ -440,7 +440,7 @@ export default function DonationModal({ onClose }) {
                 {saveError && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-brand-red text-sm font-medium flex items-start gap-2"
+                    className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-brand-red dark:text-rose-300 text-sm font-medium flex items-start gap-2"
                   >
                     <i className="fa-solid fa-circle-exclamation mt-0.5"></i>
                     <span>{saveError}</span>
@@ -468,16 +468,16 @@ export default function DonationModal({ onClose }) {
           ) : (
             <>
               <div className="text-center">
-                <div className="w-16 h-16 mx-auto rounded-full bg-green-50 text-green-600 flex items-center justify-center text-3xl mb-5">
+                <div className="w-16 h-16 mx-auto rounded-full bg-green-50 dark:bg-emerald-500/15 text-green-600 dark:text-emerald-400 flex items-center justify-center text-3xl mb-5">
                   <i className="fa-solid fa-qrcode"></i>
                 </div>
                 <h3
                   id="donation-modal-title"
-                  className="font-heading text-3xl font-black text-gray-900 mb-3"
+                  className="font-heading text-3xl font-black text-gray-900 dark:text-white mb-3"
                 >
                   Scan &amp; Pay {formatAmount(savedAmount)}
                 </h3>
-                <p className="text-gray-500 mb-8">
+                <p className="text-gray-500 dark:text-slate-400 mb-8">
                   Thank you, {values.name.trim().split(' ')[0]}. Open Google
                   Pay, PhonePe, Paytm, or any UPI app and scan the code below.
                 </p>
@@ -492,12 +492,12 @@ export default function DonationModal({ onClose }) {
 
               <div className="mt-8 space-y-3">
                 {donation.upiId && (
-                  <div className="flex items-center justify-between gap-3 bg-brand-softblue rounded-xl px-5 py-4">
+                  <div className="flex items-center justify-between gap-3 bg-brand-softblue dark:bg-[#142342] dark:border dark:border-slate-800 rounded-xl px-5 py-4">
                     <div className="min-w-0 allow-select">
-                      <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-1">
+                      <p className="text-xs text-gray-500 dark:text-slate-400 font-bold uppercase tracking-widest mb-1">
                         UPI ID
                       </p>
-                      <p className="font-heading font-bold text-brand-blue truncate">
+                      <p className="font-heading font-bold text-brand-blue dark:text-blue-300 truncate">
                         {donation.upiId}
                       </p>
                     </div>
@@ -518,52 +518,72 @@ export default function DonationModal({ onClose }) {
                 )}
 
                 {donation.bank?.accountNumber && (
-                  <div className="bg-brand-cream rounded-xl px-5 py-4 text-sm allow-select">
-                    <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">
+                  <div className="bg-brand-cream dark:bg-[#142342] dark:border dark:border-slate-800 rounded-xl px-5 py-4 text-sm allow-select">
+                    <p className="text-xs text-gray-500 dark:text-slate-400 font-bold uppercase tracking-widest mb-2">
                       Bank Transfer
                     </p>
-                    <dl className="space-y-1 text-gray-700">
+                    <dl className="space-y-1 text-gray-700 dark:text-slate-300">
+                      {donation.bank.accountName && (
+                        <div className="flex gap-2">
+                          <dt className="font-semibold text-gray-900 dark:text-white">Name:</dt>
+                          <dd>{donation.bank.accountName}</dd>
+                        </div>
+                      )}
                       <div className="flex gap-2">
-                        <dt className="font-semibold">Name:</dt>
-                        <dd>{donation.bank.accountName}</dd>
-                      </div>
-                      <div className="flex gap-2">
-                        <dt className="font-semibold">A/c No:</dt>
+                        <dt className="font-semibold text-gray-900 dark:text-white">A/c No:</dt>
                         <dd>{donation.bank.accountNumber}</dd>
                       </div>
-                      <div className="flex gap-2">
-                        <dt className="font-semibold">IFSC:</dt>
-                        <dd>{donation.bank.ifsc}</dd>
-                      </div>
-                      <div className="flex gap-2">
-                        <dt className="font-semibold">Bank:</dt>
-                        <dd>{donation.bank.bankName}</dd>
-                      </div>
+                      {donation.bank.ifsc && (
+                        <div className="flex gap-2">
+                          <dt className="font-semibold text-gray-900 dark:text-white">IFSC:</dt>
+                          <dd>{donation.bank.ifsc}</dd>
+                        </div>
+                      )}
+                      {donation.bank.bankName && (
+                        <div className="flex gap-2">
+                          <dt className="font-semibold text-gray-900 dark:text-white">Bank:</dt>
+                          <dd>{donation.bank.bankName}</dd>
+                        </div>
+                      )}
                     </dl>
                   </div>
                 )}
               </div>
 
-              <div className="mt-8 bg-brand-cream rounded-2xl p-5 text-sm text-gray-600 leading-relaxed">
-                <p className="font-bold text-gray-800 mb-2">
-                  <i className="fa-solid fa-circle-info text-brand-blue mr-2"></i>
-                  One last step
-                </p>
-                <p>
-                  Since we do not use a payment gateway, your transfer
-                  won&apos;t reach us automatically. Please send the payment
-                  screenshot or UPI reference number to{' '}
-                  <a
-                    href={`mailto:${siteInfo.email}`}
-                    className="text-brand-blue font-semibold hover:underline break-all"
-                  >
-                    {siteInfo.email}
-                  </a>{' '}
-                  or WhatsApp it to{' '}
-                  <span className="font-semibold">{siteInfo.phone}</span> so we
-                  can confirm it and issue your receipt.
-                </p>
-              </div>
+              {(siteInfo.email || siteInfo.phone) && (
+                <div className="mt-8 bg-brand-cream dark:bg-[#142342] dark:border dark:border-slate-800 rounded-2xl p-5 text-sm text-gray-600 dark:text-slate-300 leading-relaxed">
+                  <p className="font-bold text-gray-800 dark:text-white mb-2">
+                    <i className="fa-solid fa-circle-info text-brand-blue dark:text-blue-300 mr-2"></i>
+                    One last step
+                  </p>
+                  <p>
+                    Since we do not use a payment gateway, your transfer
+                    won&apos;t reach us automatically. Please send the payment
+                    screenshot or UPI reference number
+                    {siteInfo.email && (
+                      <>
+                        {' '}to{' '}
+                        <a
+                          href={`mailto:${siteInfo.email}`}
+                          className="text-brand-blue dark:text-blue-300 font-semibold hover:underline break-all"
+                        >
+                          {siteInfo.email}
+                        </a>
+                      </>
+                    )}
+                    {siteInfo.email && siteInfo.phone && ' or'}
+                    {siteInfo.phone && (
+                      <>
+                        {' '}WhatsApp it to{' '}
+                        <span className="font-semibold text-gray-900 dark:text-white">
+                          {siteInfo.phone}
+                        </span>
+                      </>
+                    )}{' '}
+                    so we can confirm it and issue your receipt.
+                  </p>
+                </div>
+              )}
 
               <button
                 type="button"

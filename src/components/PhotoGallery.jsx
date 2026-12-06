@@ -41,25 +41,36 @@ export default function PhotoGallery({ images = [], title = 'Photo Gallery', alt
     };
   }, [isOpen, close, step]);
 
-  if (!images || images.length === 0) return null;
+  const validImages = (Array.isArray(images) ? images : []).filter(
+    (src) => typeof src === 'string' && src.trim() !== ''
+  );
+
+  if (validImages.length === 0) return null;
+
+  const gridClass =
+    validImages.length === 1
+      ? 'grid-cols-1 max-w-2xl'
+      : validImages.length === 2
+      ? 'grid-cols-1 sm:grid-cols-2'
+      : 'grid-cols-2 md:grid-cols-3';
 
   return (
     <div>
       <ScrollReveal variant="fade-up">
-        <h2 className="font-heading text-3xl font-black text-gray-900 mb-2">
+        <h2 className="font-heading text-3xl font-black text-gray-900 dark:text-white mb-2">
           {title}
         </h2>
         <div className="w-16 h-2 bg-brand-red rounded-full mb-8"></div>
       </ScrollReveal>
 
-      <ScrollStagger className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        {images.map((src, index) => (
+      <ScrollStagger className={`grid ${gridClass} gap-4`}>
+        {validImages.map((src, index) => (
           <ScrollStaggerItem key={src + index}>
             <button
               type="button"
               onClick={() => setActiveIndex(index)}
-              aria-label={`Open photo ${index + 1} of ${images.length}`}
-              className="w-full group relative h-40 md:h-52 overflow-hidden rounded-[1.5rem] border border-gray-100 shadow-sm hover:shadow-xl transition-shadow cursor-zoom-in block"
+              aria-label={`Open photo ${index + 1} of ${validImages.length}`}
+              className="w-full group relative h-44 md:h-56 overflow-hidden rounded-[1.5rem] border border-gray-100 dark:border-slate-800 shadow-sm hover:shadow-xl transition-shadow cursor-zoom-in block bg-brand-softblue dark:bg-[#142342]"
             >
               <SmartImage
                 src={src}
@@ -84,7 +95,7 @@ export default function PhotoGallery({ images = [], title = 'Photo Gallery', alt
           aria-label="Photo viewer"
         >
           <div
-            className="absolute inset-0 bg-gray-900/80 backdrop-blur-sm"
+            className="absolute inset-0 bg-gray-950/85 backdrop-blur-sm"
             onClick={close}
           ></div>
 
@@ -92,18 +103,18 @@ export default function PhotoGallery({ images = [], title = 'Photo Gallery', alt
             type="button"
             onClick={close}
             aria-label="Close photo viewer"
-            className="absolute top-6 right-6 z-10 w-11 h-11 rounded-full bg-white/90 text-gray-800 hover:bg-brand-red hover:text-white transition flex items-center justify-center shadow-lg"
+            className="absolute top-6 right-6 z-10 w-11 h-11 rounded-full bg-white/90 dark:bg-[#142342]/95 text-gray-800 dark:text-slate-100 hover:bg-brand-red hover:text-white transition flex items-center justify-center shadow-lg"
           >
             <i className="fa-solid fa-xmark"></i>
           </button>
 
-          {images.length > 1 && (
+          {validImages.length > 1 && (
             <>
               <button
                 type="button"
                 onClick={() => step(-1)}
                 aria-label="Previous photo"
-                className="absolute left-4 md:left-8 z-10 w-11 h-11 rounded-full bg-white/90 text-gray-800 hover:bg-brand-blue hover:text-white transition flex items-center justify-center shadow-lg"
+                className="absolute left-4 md:left-8 z-10 w-11 h-11 rounded-full bg-white/90 dark:bg-[#142342]/95 text-gray-800 dark:text-slate-100 hover:bg-brand-blue hover:text-white transition flex items-center justify-center shadow-lg"
               >
                 <i className="fa-solid fa-chevron-left"></i>
               </button>
@@ -111,7 +122,7 @@ export default function PhotoGallery({ images = [], title = 'Photo Gallery', alt
                 type="button"
                 onClick={() => step(1)}
                 aria-label="Next photo"
-                className="absolute right-4 md:right-8 z-10 w-11 h-11 rounded-full bg-white/90 text-gray-800 hover:bg-brand-blue hover:text-white transition flex items-center justify-center shadow-lg"
+                className="absolute right-4 md:right-8 z-10 w-11 h-11 rounded-full bg-white/90 dark:bg-[#142342]/95 text-gray-800 dark:text-slate-100 hover:bg-brand-blue hover:text-white transition flex items-center justify-center shadow-lg"
               >
                 <i className="fa-solid fa-chevron-right"></i>
               </button>
@@ -121,7 +132,7 @@ export default function PhotoGallery({ images = [], title = 'Photo Gallery', alt
           <figure className="relative z-[5] w-[90%] max-w-4xl">
             <div className="relative w-full h-[80vh]">
               <SmartImage
-                src={images[activeIndex]}
+                src={validImages[activeIndex % validImages.length]}
                 alt={`${alt} photo ${activeIndex + 1}`}
                 fill
                 priority
@@ -130,7 +141,7 @@ export default function PhotoGallery({ images = [], title = 'Photo Gallery', alt
               />
             </div>
             <figcaption className="text-center text-white/80 text-sm mt-4 font-medium">
-              {activeIndex + 1} / {images.length}
+              {(activeIndex % validImages.length) + 1} / {validImages.length}
             </figcaption>
           </figure>
         </div>

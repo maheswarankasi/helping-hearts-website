@@ -29,7 +29,7 @@ export default async function EventsPage() {
         title="All Events"
         subtitle="Browse through the milestones we've achieved together with our volunteers, donors, and well-wishers."
         showViewAll={false}
-        className="py-20 bg-white"
+        className="py-20 bg-white dark:bg-[#081021] transition-colors"
       />
 
       <VolunteerCTA />

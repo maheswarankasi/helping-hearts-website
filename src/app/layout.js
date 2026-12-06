@@ -33,14 +33,20 @@ export const metadata = {
   },
 };
 
+// Pre-hydration script: reads the persisted theme preference before first paint
+// to prevent any flash of light/dark theme. Strictly defaults to 'light' for
+// first-time visitors (OS dark mode does not override the default).
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('hh-theme');if(t==='dark'){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
+
 // `data-scroll-behavior="smooth"` tells Next that the smooth scrolling set in
 // globals.css is deliberate. Without it Next warns, and route transitions
 // animate the scroll instead of jumping straight to the top of the new page.
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <link rel="icon" href="/helping-hearts.jpeg" type="image/jpeg" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       {/* FontAwesome is imported from globals.css rather than linked from a
           CDN — see the note there. No <head> overrides are needed. */}

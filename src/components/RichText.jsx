@@ -31,7 +31,14 @@ function renderText(node, key) {
     const Tag = MARK_ELEMENTS[mark.type];
     if (!Tag) return;
     element = (
-      <Tag key={`${key}-m${index}`} className={Tag === 'code' ? 'px-1.5 py-0.5 rounded bg-brand-softblue text-brand-blue text-[0.9em]' : undefined}>
+      <Tag
+        key={`${key}-m${index}`}
+        className={
+          Tag === 'code'
+            ? 'px-1.5 py-0.5 rounded bg-brand-softblue text-brand-blue dark:bg-[#142342] dark:text-blue-300 text-[0.9em]'
+            : undefined
+        }
+      >
         {element}
       </Tag>
     );
@@ -48,7 +55,7 @@ function renderText(node, key) {
           {...(isExternal
             ? { target: '_blank', rel: 'noopener noreferrer nofollow' }
             : {})}
-          className="text-brand-blue font-semibold underline decoration-brand-blue/30 hover:decoration-brand-blue underline-offset-2 transition"
+          className="text-brand-blue dark:text-blue-300 font-semibold underline decoration-brand-blue/30 dark:decoration-blue-400/40 hover:decoration-brand-blue dark:hover:decoration-blue-300 underline-offset-2 transition"
         >
           {element}
         </a>
@@ -87,7 +94,7 @@ function renderNode(node, key) {
       return (
         <Tag
           key={key}
-          className="font-heading font-bold text-gray-900 mt-8 mb-3 text-2xl first:mt-0"
+          className="font-heading font-bold text-gray-900 dark:text-white mt-8 mb-3 text-2xl first:mt-0"
         >
           {renderNodes(node.content)}
         </Tag>
@@ -96,7 +103,7 @@ function renderNode(node, key) {
 
     case 'bulletList':
       return (
-        <ul key={key} className="list-disc pl-6 mb-4 space-y-2 marker:text-brand-red">
+        <ul key={key} className="list-disc pl-6 mb-4 space-y-2 marker:text-brand-red dark:marker:text-rose-400">
           {renderNodes(node.content)}
         </ul>
       );
@@ -106,7 +113,7 @@ function renderNode(node, key) {
         <ol
           key={key}
           start={Number(node.attrs?.start) || 1}
-          className="list-decimal pl-6 mb-4 space-y-2 marker:text-brand-red marker:font-bold"
+          className="list-decimal pl-6 mb-4 space-y-2 marker:text-brand-red dark:marker:text-rose-400 marker:font-bold"
         >
           {renderNodes(node.content)}
         </ol>
@@ -124,7 +131,7 @@ function renderNode(node, key) {
       return (
         <blockquote
           key={key}
-          className="border-l-4 border-brand-red pl-5 italic text-gray-700 mb-4"
+          className="border-l-4 border-brand-red dark:border-rose-400 pl-5 italic text-gray-700 dark:text-slate-300 mb-4"
         >
           {renderNodes(node.content)}
         </blockquote>

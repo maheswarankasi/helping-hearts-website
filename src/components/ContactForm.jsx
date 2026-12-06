@@ -67,7 +67,7 @@ export default function ContactForm() {
       {/* Name & Phone Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
+          <label className="block text-sm font-semibold text-gray-700 dark:text-slate-200 mb-2">
             Your Name *
           </label>
           <input
@@ -76,12 +76,12 @@ export default function ContactForm() {
             required
             value={formData.name}
             onChange={handleChange}
-            className="w-full px-5 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all outline-none"
+            className="w-full px-5 py-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-[#142342] text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#192b50] focus:ring-2 focus:ring-brand-blue dark:focus:ring-blue-400 focus:border-transparent transition-all outline-none"
             placeholder="John Doe"
           />
         </div>
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
+          <label className="block text-sm font-semibold text-gray-700 dark:text-slate-200 mb-2">
             Mobile Number *
           </label>
           <input
@@ -91,14 +91,14 @@ export default function ContactForm() {
             value={formData.phone}
             onChange={handleChange}
             aria-invalid={Boolean(phoneProblem)}
-            className={`w-full px-5 py-3 rounded-xl border bg-gray-50 focus:bg-white focus:ring-2 focus:border-transparent transition-all outline-none ${
+            className={`w-full px-5 py-3 rounded-xl border bg-gray-50 dark:bg-[#142342] text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#192b50] focus:ring-2 focus:border-transparent transition-all outline-none ${
               phoneProblem
-                ? 'border-brand-red focus:ring-red-200'
-                : 'border-gray-200 focus:ring-brand-blue'
+                ? 'border-brand-red focus:ring-red-200 dark:focus:ring-red-900/50'
+                : 'border-gray-200 dark:border-slate-700 focus:ring-brand-blue dark:focus:ring-blue-400'
             }`}
           />
           {phoneProblem && (
-            <p className="mt-2 text-sm font-medium text-brand-red flex items-center gap-2">
+            <p className="mt-2 text-sm font-medium text-brand-red dark:text-rose-400 flex items-center gap-2">
               <i className="fa-solid fa-circle-exclamation"></i>
               {phoneProblem}
             </p>
@@ -108,7 +108,7 @@ export default function ContactForm() {
 
       {/* Email Input */}
       <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-2">
+        <label className="block text-sm font-semibold text-gray-700 dark:text-slate-200 mb-2">
           Email Address
         </label>
         <input
@@ -116,14 +116,14 @@ export default function ContactForm() {
           name="email"
           value={formData.email}
           onChange={handleChange}
-          className="w-full px-5 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all outline-none"
+          className="w-full px-5 py-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-[#142342] text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#192b50] focus:ring-2 focus:ring-brand-blue dark:focus:ring-blue-400 focus:border-transparent transition-all outline-none"
           placeholder="john@example.com"
         />
       </div>
 
-{/* Subject Input */}
+      {/* Subject Input */}
       <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-2">
+        <label className="block text-sm font-semibold text-gray-700 dark:text-slate-200 mb-2">
           Subject
         </label>
         <input
@@ -131,14 +131,14 @@ export default function ContactForm() {
           name="subject"
           value={formData.subject}
           onChange={handleChange}
-          className="w-full px-5 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all outline-none"
+          className="w-full px-5 py-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-[#142342] text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#192b50] focus:ring-2 focus:ring-brand-blue dark:focus:ring-blue-400 focus:border-transparent transition-all outline-none"
           placeholder="Subject"
         />
       </div>
 
       {/* Message Textarea */}
       <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-2">
+        <label className="block text-sm font-semibold text-gray-700 dark:text-slate-200 mb-2">
           Your Message *
         </label>
         <textarea
@@ -147,14 +147,14 @@ export default function ContactForm() {
           rows="5"
           value={formData.message}
           onChange={handleChange}
-          className="w-full px-5 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all outline-none resize-none"
+          className="w-full px-5 py-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-[#142342] text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#192b50] focus:ring-2 focus:ring-brand-blue dark:focus:ring-blue-400 focus:border-transparent transition-all outline-none resize-none"
           placeholder="Tell us more about your inquiry..."
         ></textarea>
       </div>
 
       {/* Status Messages */}
       {status === "success" && (
-        <div className="p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl flex items-center gap-3 animate-fade-in">
+        <div className="p-4 bg-green-50 dark:bg-emerald-950/40 border border-green-200 dark:border-emerald-800/60 text-green-700 dark:text-emerald-300 rounded-xl flex items-center gap-3 animate-fade-in">
           <i className="fa-solid fa-circle-check text-xl"></i>
           <div>
             <h4 className="font-bold">Message Sent!</h4>
@@ -166,7 +166,7 @@ export default function ContactForm() {
       )}
 
       {status === "error" && (
-        <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-center gap-3">
+        <div className="p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-rose-300 rounded-xl flex items-center gap-3">
           <i className="fa-solid fa-triangle-exclamation text-xl"></i>
           <p className="text-sm font-medium">
             Something went wrong. Please try again or call us directly.
@@ -178,7 +178,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={status === "submitting"}
-        className="w-full md:w-auto px-10 py-4 bg-brand-blue text-white font-bold rounded-xl hover:bg-[#07205c] hover:-translate-y-1 transition-all duration-300 shadow-lg shadow-brand-blue/30 disabled:opacity-70 disabled:hover:translate-y-0 flex items-center justify-center gap-2"
+        className="w-full md:w-auto px-10 py-4 bg-brand-blue dark:bg-blue-600 text-white font-bold rounded-xl hover:bg-[#07205c] dark:hover:bg-brand-red hover:-translate-y-1 transition-all duration-300 shadow-lg shadow-brand-blue/30 disabled:opacity-70 disabled:hover:translate-y-0 flex items-center justify-center gap-2"
       >
         {status === "submitting" ? (
           <>
