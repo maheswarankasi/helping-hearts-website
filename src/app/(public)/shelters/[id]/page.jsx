@@ -7,7 +7,8 @@ import { toPlainText } from '@/lib/richText';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { getShelterById } from '@/lib/shelters';
-import { getCategoryBadgeStyle } from '@/lib/shelterCategories';
+import { getCmsPrograms } from '@/lib/cmsServer';
+import { getProgramToneStyle, resolveProgram } from '@/lib/programs';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -26,12 +27,21 @@ export async function generateMetadata({ params }) {
 
 export default async function ShelterDetailsPage({ params }) {
   const { id } = await params;
-  const shelter = await getShelterById(id);
+  const [shelter, allPrograms] = await Promise.all([
+    getShelterById(id),
+    getCmsPrograms(),
+  ]);
 
   if (!shelter) notFound();
 
   const galleryImages = shelter.images.slice(0);
-  const categoryBadge = getCategoryBadgeStyle(shelter.category);
+  const linkedProgram = resolveProgram(allPrograms, shelter);
+  const programSlug = linkedProgram?.slug || shelter.category || 'long-term';
+  const programHref = `/programs/${programSlug}`;
+  const programTitle =
+    linkedProgram?.title || 'Long-Term Residential & Dignified Care';
+  const programShort = linkedProgram?.shortTitle || programTitle;
+  const toneStyle = getProgramToneStyle(linkedProgram?.tone);
 
   return (
     <>
@@ -62,10 +72,10 @@ export default async function ShelterDetailsPage({ params }) {
               </Link>
               <span className="text-white/40">/</span>
               <Link
-                href={`/programs/${shelter.category || 'long-term'}`}
+                href={programHref}
                 className="hover:text-white transition font-semibold"
               >
-                {categoryBadge.label} Shelters
+                {programShort}
               </Link>
               <span className="text-white/40">/</span>
               <span className="text-white/70 truncate">{shelter.name}</span>
@@ -73,11 +83,11 @@ export default async function ShelterDetailsPage({ params }) {
 
             <div className="flex items-center gap-3 flex-wrap mb-4">
               <Link
-                href={`/programs/${shelter.category || 'long-term'}`}
+                href={programHref}
                 className="group inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/30 bg-white/15 backdrop-blur-md text-white font-bold text-xs uppercase tracking-wider hover:bg-white/25 transition"
               >
-                <span className={`w-2 h-2 rounded-full ${categoryBadge.dot}`}></span>
-                <span>{categoryBadge.fullLabel}</span>
+                <span className={`w-2 h-2 rounded-full ${toneStyle.dot}`}></span>
+                <span>{programTitle}</span>
                 <i className="fa-solid fa-arrow-right text-[10px] pt-[2px] transition-transform group-hover:translate-x-1 shrink-0"></i>
               </Link>
 
@@ -143,7 +153,7 @@ export default async function ShelterDetailsPage({ params }) {
                 </div>
               )}
 
-              {/* Programme Category card */}
+              {/* Programme Tier card */}
               <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-8">
                 <div className="text-brand-red text-3xl mb-4">
                   <i className="fa-solid fa-diagram-project"></i>
@@ -152,10 +162,10 @@ export default async function ShelterDetailsPage({ params }) {
                   Programme Tier
                 </p>
                 <p className="font-heading text-xl font-bold text-gray-900 mb-3">
-                  {categoryBadge.fullLabel}
+                  {programTitle}
                 </p>
                 <Link
-                  href={`/programs/${shelter.category || 'long-term'}`}
+                  href={programHref}
                   className="group inline-flex items-center gap-2 text-xs font-bold text-brand-blue hover:text-brand-red transition"
                 >
                   <span>View Programme Objectives</span>

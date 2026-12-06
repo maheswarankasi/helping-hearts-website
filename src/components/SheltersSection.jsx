@@ -93,8 +93,11 @@ export default function SheltersSection({
                       aria-label={`View ${shelter.name}`}
                       className="w-full md:w-1/2 h-72 md:h-[350px] overflow-hidden rounded-[2rem] relative block"
                     >
-                      {/* Floating Category Badge directly on top of the shelter image */}
-                      <ShelterCategoryBadge category={shelter.category} />
+                      {/* Floating Program Badge directly on top of the shelter image */}
+                      <ShelterCategoryBadge
+                        programId={shelter.programId || shelter.pathway || shelter.category}
+                        category={shelter.category}
+                      />
 
                       {shelter.image ? (
                         <SmartImage

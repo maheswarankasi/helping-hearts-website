@@ -17,11 +17,18 @@ import RichTextEditor from '@/components/admin/RichTextEditor';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import ExportButton from '@/components/admin/ExportButton';
 import { EMPTY_DOC, isRichEmpty, toStoredValue } from '@/lib/richText';
+import {
+  getDefaultProgramsNormalized,
+  getProgramCategories,
+  getProgramsClient,
+  resolveProgram,
+} from '@/lib/programs';
 
 const EMPTY_FORM = {
   title: '',
   eventDate: '',
   location: '',
+  programId: '',
   description: EMPTY_DOC,
   // Rich text too, so a chief guest list or a multi-line impact note works.
   impact: EMPTY_DOC,
@@ -30,6 +37,7 @@ const EMPTY_FORM = {
 };
 
 export default function EventsAdminPage() {
+  const [programs, setPrograms] = useState(() => getDefaultProgramsNormalized());
   const [events, setEvents] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -52,13 +60,19 @@ export default function EventsAdminPage() {
   const [existingSponsorLogos, setExistingSponsorLogos] = useState([]);
   const [sponsorLogos, setSponsorLogos] = useState([]);
 
-  const loadEvents = async () => {
+  const categories = useMemo(() => getProgramCategories(programs), [programs]);
+
+  const loadData = async () => {
     try {
-      const { getEvents } = await import('@/lib/events');
-      return await getEvents();
+      const [{ getEvents }, livePrograms] = await Promise.all([
+        import('@/lib/events'),
+        getProgramsClient(),
+      ]);
+      const data = await getEvents();
+      return { data, livePrograms };
     } catch (e) {
       console.warn('Could not read events:', e);
-      return [];
+      return { data: [], livePrograms: getDefaultProgramsNormalized() };
     }
   };
 
@@ -66,9 +80,12 @@ export default function EventsAdminPage() {
   useEffect(() => {
     let isActive = true;
 
-    loadEvents()
-      .then((data) => {
-        if (isActive) setEvents(data);
+    loadData()
+      .then(({ data, livePrograms }) => {
+        if (isActive) {
+          setEvents(data);
+          setPrograms(livePrograms);
+        }
       })
       .catch((err) => {
         console.error('Error fetching events:', err);
@@ -85,7 +102,9 @@ export default function EventsAdminPage() {
 
   const refresh = async () => {
     try {
-      setEvents(await loadEvents());
+      const { data, livePrograms } = await loadData();
+      setEvents(data);
+      setPrograms(livePrograms);
     } catch (err) {
       console.error('Error refreshing events:', err);
     }
@@ -104,6 +123,7 @@ export default function EventsAdminPage() {
 
   const openEdit = (event) => {
     setEditingId(event.id);
+    const linked = resolveProgram(programs, event);
     setFormData({
       title: event.title ?? '',
       // <input type="date"> needs a plain YYYY-MM-DD string.
@@ -112,6 +132,7 @@ export default function EventsAdminPage() {
           ? event.eventDate.slice(0, 10)
           : toDate(event.eventDate)?.toISOString().slice(0, 10) ?? '',
       location: event.location ?? '',
+      programId: linked?.id || event.programId || event.pathway || '',
       description: event.description || EMPTY_DOC,
       // Older records stored these as plain strings; the editor accepts both.
       impact: event.impact || EMPTY_DOC,
@@ -167,10 +188,17 @@ export default function EventsAdminPage() {
 
       setProgress(editingId ? 'Updating event...' : 'Saving event...');
 
+      const selectedProg = formData.programId
+        ? resolveProgram(programs, formData.programId)
+        : null;
+
       const payload = {
         title: formData.title.trim(),
         eventDate: formData.eventDate,
         location: formData.location.trim(),
+        category: selectedProg?.category || 'welfare_of_homeless',
+        pathway: selectedProg?.slug || null,
+        programId: selectedProg?.id || null,
         // Stored as ProseMirror JSON documents, not HTML.
         description: toStoredValue(formData.description),
         impact: toStoredValue(formData.impact),
@@ -233,16 +261,18 @@ export default function EventsAdminPage() {
   const setField = (field, value) =>
     setFormData((prev) => ({ ...prev, [field]: value }));
 
-  // Filter events by Name / Title
+  // Filter events by Name / Title / Program
   const filteredEvents = useMemo(() => {
     if (!searchQuery.trim()) return events;
     const q = searchQuery.toLowerCase().trim();
     return events.filter((event) => {
+      const linked = resolveProgram(programs, event);
       const matchTitle = event.title?.toLowerCase().includes(q);
       const matchName = event.name?.toLowerCase().includes(q);
-      return matchTitle || matchName;
+      const matchProg = linked?.title?.toLowerCase().includes(q);
+      return matchTitle || matchName || matchProg;
     });
-  }, [events, searchQuery]);
+  }, [events, searchQuery, programs]);
 
   return (
     <div>
@@ -274,7 +304,7 @@ export default function EventsAdminPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search events by name..."
+            placeholder="Search events by name or program..."
             className="w-full pl-8 pr-8 py-2 rounded-lg border border-gray-200 text-xs focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
           {searchQuery && (
@@ -298,6 +328,7 @@ export default function EventsAdminPage() {
           <thead>
             <tr className="bg-gray-50 border-b border-gray-100 text-sm text-gray-500 uppercase">
               <th className="px-6 py-4 font-medium">Event</th>
+              <th className="px-6 py-4 font-medium">Linked Program</th>
               <th className="px-6 py-4 font-medium">Date</th>
               <th className="px-6 py-4 font-medium">Photos</th>
               <th className="px-6 py-4 font-medium text-right">Actions</th>
@@ -306,13 +337,13 @@ export default function EventsAdminPage() {
           <tbody className="divide-y divide-gray-100">
             {isLoading ? (
               <tr>
-                <td colSpan="4" className="text-center py-8 text-gray-500">
+                <td colSpan="5" className="text-center py-8 text-gray-500">
                   <i className="fa-solid fa-spinner fa-spin mr-2"></i> Loading...
                 </td>
               </tr>
             ) : filteredEvents.length === 0 ? (
               <tr>
-                <td colSpan="4" className="text-center py-10 text-gray-500">
+                <td colSpan="5" className="text-center py-10 text-gray-500">
                   <div className="max-w-xs mx-auto text-center space-y-1.5">
                     <i className="fa-regular fa-calendar-xmark text-2xl text-gray-300"></i>
                     <p className="font-medium text-gray-700">
@@ -327,49 +358,61 @@ export default function EventsAdminPage() {
                 </td>
               </tr>
             ) : (
-              filteredEvents.map((event) => (
-                <tr key={event.id} className="hover:bg-gray-50 transition">
-                  <td className="px-6 py-4 font-semibold">{event.title}</td>
-                  <td className="px-6 py-4 text-gray-600">
-                    {event.dateLabel ||
-                      formatDateParts(toDate(event.eventDate || event.createdAt))
-                        .label ||
-                      '—'}
-                  </td>
-                  <td className="px-6 py-4 text-gray-600">
-                    {event.images?.length || 0} Photos
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-end gap-2">
-                      <Link
-                        href={`/events/${event.id}`}
-                        target="_blank"
-                        title="Open on the public site"
-                        className="w-9 h-9 rounded-lg border border-gray-200 text-gray-500 hover:text-blue-600 hover:border-blue-300 flex items-center justify-center transition"
-                      >
-                        <i className="fa-solid fa-arrow-up-right-from-square text-sm"></i>
-                      </Link>
+              filteredEvents.map((event) => {
+                const linkedProg = resolveProgram(programs, event);
+                return (
+                  <tr key={event.id} className="hover:bg-gray-50 transition">
+                    <td className="px-6 py-4 font-semibold">{event.title}</td>
+                    <td className="px-6 py-4 text-xs">
+                      {linkedProg ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100">
+                          {linkedProg.shortTitle || linkedProg.title}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400 italic">General Event</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-gray-600">
+                      {event.dateLabel ||
+                        formatDateParts(toDate(event.eventDate || event.createdAt))
+                          .label ||
+                        '—'}
+                    </td>
+                    <td className="px-6 py-4 text-gray-600">
+                      {event.images?.length || 0} Photos
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-end gap-2">
+                        <Link
+                          href={`/events/${event.id}`}
+                          target="_blank"
+                          title="Open on the public site"
+                          className="w-9 h-9 rounded-lg border border-gray-200 text-gray-500 hover:text-blue-600 hover:border-blue-300 flex items-center justify-center transition"
+                        >
+                          <i className="fa-solid fa-arrow-up-right-from-square text-sm"></i>
+                        </Link>
 
-                      <button
-                        type="button"
-                        onClick={() => openEdit(event)}
-                        title="Edit event"
-                        className="w-9 h-9 rounded-lg border border-gray-200 text-gray-500 hover:text-blue-600 hover:border-blue-300 flex items-center justify-center transition"
-                      >
-                        <i className="fa-solid fa-pen text-sm"></i>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPendingDelete(event)}
-                        title="Delete event"
-                        className="w-9 h-9 rounded-lg border border-gray-200 text-gray-500 hover:text-red-600 hover:border-red-300 flex items-center justify-center transition"
-                      >
-                        <i className="fa-solid fa-trash text-sm"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                        <button
+                          type="button"
+                          onClick={() => openEdit(event)}
+                          title="Edit event"
+                          className="w-9 h-9 rounded-lg border border-gray-200 text-gray-500 hover:text-blue-600 hover:border-blue-300 flex items-center justify-center transition"
+                        >
+                          <i className="fa-solid fa-pen text-sm"></i>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(event)}
+                          title="Delete event"
+                          className="w-9 h-9 rounded-lg border border-gray-200 text-gray-500 hover:text-red-600 hover:border-red-300 flex items-center justify-center transition"
+                        >
+                          <i className="fa-solid fa-trash text-sm"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -398,6 +441,28 @@ export default function EventsAdminPage() {
                 value={formData.title}
                 onChange={update('title')}
               />
+
+              <label className="block">
+                <span className="text-base font-bold text-gray-800 mb-2 block">
+                  Linked Program <span className="text-sm font-normal text-gray-400">(optional — syncs with Website CMS)</span>
+                </span>
+                <select
+                  className="w-full border p-3 rounded-lg bg-white text-gray-800"
+                  value={formData.programId}
+                  onChange={update('programId')}
+                >
+                  <option value="">General Community Event (No specific program)</option>
+                  {categories.map((cat) => (
+                    <optgroup key={cat.id} label={cat.label}>
+                      {cat.programs.map((prog) => (
+                        <option key={prog.id} value={prog.id}>
+                          {prog.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block">

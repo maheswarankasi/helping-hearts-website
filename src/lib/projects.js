@@ -88,10 +88,18 @@ export function getPathwayInfo(pathwayId) {
   return PATHWAY_MAP[key] || null;
 }
 
-export function getCategoryLabel(categoryId) {
-  if (categoryId === 'welfare_of_needy') return 'Welfare of Needy People';
-  if (categoryId === 'welfare_of_homeless') return 'Welfare of Homeless People';
-  return 'Welfare of Homeless People';
+export function getCategoryLabel(categoryId, programs = []) {
+  if (!categoryId) return 'Welfare of Homeless People';
+  const key = String(categoryId).toLowerCase().trim();
+  if (key === 'welfare_of_needy') return 'Welfare of Needy People';
+  if (key === 'welfare_of_homeless') return 'Welfare of Homeless People';
+  const matched = Array.isArray(programs)
+    ? programs.find((p) => String(p.category || '').toLowerCase().trim() === key && p.categoryLabel)
+    : null;
+  if (matched?.categoryLabel) return matched.categoryLabel;
+  return key
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 function toProject(id, data) {
@@ -108,16 +116,10 @@ function toProject(id, data) {
   const benefits = optionalRichText(data.benefits) ?? null;
 
   const rawCategory = optionalText(data.category)?.toLowerCase()?.trim();
-  const category =
-    rawCategory === 'welfare_of_needy'
-      ? 'welfare_of_needy'
-      : 'welfare_of_homeless';
+  const category = rawCategory || 'welfare_of_homeless';
 
-  const rawPathway = optionalText(data.pathway)?.toLowerCase()?.trim();
-  const pathway =
-    category === 'welfare_of_homeless' && rawPathway && PATHWAY_MAP[rawPathway]
-      ? rawPathway
-      : null;
+  const rawPathway = optionalText(data.pathway)?.toLowerCase()?.trim() || null;
+  const rawProgramId = optionalText(data.programId)?.trim() || rawPathway || null;
 
   return {
     id,
@@ -128,7 +130,8 @@ function toProject(id, data) {
     benefits,
     benefitsText: benefits ? toPlainText(benefits) : '',
     category,
-    pathway,
+    pathway: rawPathway,
+    programId: rawProgramId,
     images,
     image: images[0] ?? null,
     dateLabel: label,
@@ -139,9 +142,9 @@ function toProject(id, data) {
 
 /**
  * Reads projects from Firestore, newest first.
- * Supports optional filtering by `category` and/or `pathway`.
+ * Supports optional filtering by `category`, `pathway`, and/or `programId`.
  */
-export async function getProjects({ category, pathway, limit } = {}) {
+export async function getProjects({ category, pathway, programId, limit } = {}) {
   if (!isFirebaseConfigured) return [];
 
   let list = [];
@@ -163,9 +166,13 @@ export async function getProjects({ category, pathway, limit } = {}) {
     list = list.filter((p) => p.category === targetCategory);
   }
 
-  if (pathway) {
-    const targetPathway = String(pathway).toLowerCase().trim();
-    list = list.filter((p) => p.pathway === targetPathway);
+  if (programId || pathway) {
+    const target = String(programId || pathway).toLowerCase().trim();
+    list = list.filter(
+      (p) =>
+        String(p.programId || '').toLowerCase().trim() === target ||
+        String(p.pathway || '').toLowerCase().trim() === target
+    );
   }
 
   return limit ? list.slice(0, limit) : list;

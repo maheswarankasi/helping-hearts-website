@@ -23,32 +23,33 @@ function toShelter(id, data, index = 0) {
   const images = cleanImageList(data.images);
   const createdAt = toDate(data.createdAt);
 
-  const rawCategory = optionalText(data.category)?.toLowerCase()?.trim();
-  const rawPathway = optionalText(data.pathway)?.toLowerCase()?.trim();
+  const rawCategory = optionalText(data.category)?.toLowerCase()?.trim() || '';
+  const rawMainCategory = optionalText(data.mainCategory)?.toLowerCase()?.trim() || '';
+  const rawPathway = optionalText(data.pathway)?.toLowerCase()?.trim() || '';
+  const rawProgramId = optionalText(data.programId)?.trim() || '';
 
-  let category = 'long-term';
-  if (VALID_CATEGORIES.includes(rawCategory)) {
-    category = rawCategory;
-  } else if (rawPathway && (VALID_CATEGORIES.includes(rawPathway) || rawPathway === 'emergency-care')) {
-    category = rawPathway;
-  } else if (rawCategory === 'emergency-care') {
-    category = 'emergency-care';
-  }
+  const isTopLevelCategory =
+    rawCategory === 'welfare_of_homeless' || rawCategory === 'welfare_of_needy';
 
+  // Shelter's linked program slug/key (legacy records stored 'long-term' | 'mid-term' | 'livelihood' in category)
   const pathway =
-    rawPathway && (VALID_CATEGORIES.includes(rawPathway) || rawPathway === 'emergency-care')
-      ? rawPathway
-      : category;
+    rawPathway ||
+    rawProgramId ||
+    (!isTopLevelCategory && rawCategory ? rawCategory : 'long-term');
+
+  const category = pathway || 'long-term';
+  const programId = rawProgramId || pathway || 'long-term';
+  const mainCategory =
+    rawMainCategory ||
+    (isTopLevelCategory ? rawCategory : 'welfare_of_homeless');
 
   return {
     id,
     name: optionalText(data.name) ?? 'Our Shelter',
     category,
-    mainCategory:
-      rawCategory === 'welfare_of_homeless' || rawCategory === 'welfare_of_needy'
-        ? rawCategory
-        : 'welfare_of_homeless',
+    mainCategory,
     pathway,
+    programId,
     tag: optionalText(data.tag),
     address: optionalText(data.address),
     // Rich text document, or a plain string on older records.

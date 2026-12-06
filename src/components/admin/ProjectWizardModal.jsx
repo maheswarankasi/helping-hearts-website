@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   addDoc,
   collection,
@@ -11,14 +11,14 @@ import {
 import { db } from '@/lib/firebase';
 import { uploadImages, toFolderName } from '@/lib/cloudinary';
 import { toDate } from '@/lib/firestoreUtils';
+import { createProject, updateProject } from '@/lib/projects';
 import {
-  CARE_PATHWAYS,
-  PROJECT_CATEGORIES,
-  createProject,
-  getCategoryLabel,
-  getPathwayInfo,
-  updateProject,
-} from '@/lib/projects';
+  formatCategoryLabel,
+  getDefaultProgramsNormalized,
+  getProgramCategories,
+  getProgramsClient,
+  resolveProgram,
+} from '@/lib/programs';
 import {
   EMPTY_DOC,
   isRichEmpty,
@@ -118,19 +118,58 @@ function getInitialShelterForm(editingItem) {
 }
 
 export default function ProjectWizardModal({
+  programs: passedPrograms = null,
   editingItem = null,
   onClose,
   onSaved,
 }) {
   const isEditing = Boolean(editingItem);
 
+  const [fetchedPrograms, setFetchedPrograms] = useState(null);
+
+  useEffect(() => {
+    if (Array.isArray(passedPrograms) && passedPrograms.length > 0) return;
+    let active = true;
+    getProgramsClient().then((list) => {
+      if (active) setFetchedPrograms(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [passedPrograms]);
+
+  const livePrograms = useMemo(() => {
+    if (Array.isArray(passedPrograms) && passedPrograms.length > 0) {
+      return passedPrograms;
+    }
+    if (Array.isArray(fetchedPrograms) && fetchedPrograms.length > 0) {
+      return fetchedPrograms;
+    }
+    return getDefaultProgramsNormalized();
+  }, [passedPrograms, fetchedPrograms]);
+
+  const categories = useMemo(
+    () => getProgramCategories(livePrograms),
+    [livePrograms]
+  );
+
   // Step state: 'category' | 'pathway' | 'type' | 'form'
   const [step, setStep] = useState(isEditing ? 'form' : 'category');
 
-  const [mainCategory, setMainCategory] = useState(
-    editingItem?.mainCategory || ''
+  const initialProgram = useMemo(
+    () => (editingItem ? resolveProgram(livePrograms, editingItem) : null),
+    [editingItem, livePrograms]
   );
-  const [pathway, setPathway] = useState(editingItem?.pathway || '');
+
+  const [mainCategory, setMainCategory] = useState(
+    editingItem?.mainCategory || initialProgram?.category || ''
+  );
+  const [programId, setProgramId] = useState(
+    initialProgram?.id ||
+      editingItem?.programId ||
+      editingItem?.pathway ||
+      ''
+  );
   const [contentType, setContentType] = useState(
     editingItem?.itemType || ''
   );
@@ -163,7 +202,20 @@ export default function ProjectWizardModal({
   const isNeedyProject =
     mainCategory === 'welfare_of_needy' && contentType === 'project';
 
-  const selectedPathwayInfo = getPathwayInfo(pathway);
+  const programsForCategory = useMemo(() => {
+    if (!mainCategory) return livePrograms;
+    return livePrograms.filter((p) => p.category === mainCategory);
+  }, [livePrograms, mainCategory]);
+
+  const selectedProgram = useMemo(
+    () => resolveProgram(livePrograms, programId),
+    [livePrograms, programId]
+  );
+
+  const selectedCategoryObj = useMemo(
+    () => categories.find((c) => c.id === mainCategory) || null,
+    [categories, mainCategory]
+  );
 
   // Step numbering for the progress bar in Create mode
   const getStepProgress = () => {
@@ -179,7 +231,7 @@ export default function ProjectWizardModal({
     return {
       current: order.indexOf(step) + 1,
       total: 4,
-      labels: ['Category', 'Care Pathway', 'Content Type', 'Details'],
+      labels: ['Category', 'Program / Pathway', 'Content Type', 'Details'],
     };
   };
 
@@ -188,11 +240,11 @@ export default function ProjectWizardModal({
   const handleNextFromCategory = () => {
     setError(null);
     if (!mainCategory) {
-      setError('Please select a main category to continue.');
+      setError('Please select a programme category to continue.');
       return;
     }
     if (mainCategory === 'welfare_of_needy') {
-      setPathway('');
+      setProgramId('');
       setContentType('project');
       // Enforce max 1 image when switching to Needy Welfare
       setExistingImages((prev) => prev.slice(0, 1));
@@ -205,8 +257,8 @@ export default function ProjectWizardModal({
 
   const handleNextFromPathway = () => {
     setError(null);
-    if (!pathway) {
-      setError('Please choose one of the four Care Pathways.');
+    if (!programId) {
+      setError('Please choose a program / care pathway to link this entry to.');
       return;
     }
     setStep('type');
@@ -290,8 +342,8 @@ export default function ProjectWizardModal({
         );
         return;
       }
-      if (mainCategory === 'welfare_of_homeless' && !pathway) {
-        setError('Please select a Care Pathway for this project.');
+      if (mainCategory !== 'welfare_of_needy' && !programId) {
+        setError('Please select a linked Program / Care Pathway for this project.');
         return;
       }
 
@@ -315,12 +367,17 @@ export default function ProjectWizardModal({
 
         setProgress(isEditing ? 'Updating project...' : 'Saving project...');
 
+        const resolvedProg = selectedProgram;
+        const resolvedCategory =
+          resolvedProg?.category || mainCategory || 'welfare_of_homeless';
+
         const payload = {
           title: toStoredValue(projectForm.title),
           description: toStoredValue(projectForm.description),
           benefits: toStoredValue(projectForm.benefits),
-          category: mainCategory || 'welfare_of_homeless',
-          pathway: mainCategory === 'welfare_of_homeless' ? pathway : null,
+          category: resolvedCategory,
+          programId: resolvedProg?.id || programId || null,
+          pathway: resolvedProg?.slug || programId || null,
           image: finalImages[0] ?? null,
           images: finalImages,
         };
@@ -373,6 +430,8 @@ export default function ProjectWizardModal({
 
         setProgress(isEditing ? 'Updating event...' : 'Saving event...');
 
+        const resolvedProg = selectedProgram;
+
         const payload = {
           title: eventForm.title.trim(),
           eventDate: eventForm.eventDate,
@@ -383,8 +442,10 @@ export default function ProjectWizardModal({
           sponsors: toStoredValue(eventForm.sponsors),
           images: [...existingImages, ...uploaded],
           sponsorLogos: [...existingSponsorLogos, ...uploadedLogos],
-          category: 'welfare_of_homeless',
-          pathway: pathway || null,
+          category:
+            resolvedProg?.category || mainCategory || 'welfare_of_homeless',
+          programId: resolvedProg?.id || programId || null,
+          pathway: resolvedProg?.slug || programId || null,
         };
 
         if (isEditing) {
@@ -416,8 +477,8 @@ export default function ProjectWizardModal({
         setError('Please enter a shelter name.');
         return;
       }
-      if (!pathway) {
-        setError('Please select a Care Pathway for this shelter.');
+      if (!programId) {
+        setError('Please select a linked Program / Care Pathway for this shelter.');
         return;
       }
       if (!shelterForm.address.trim()) {
@@ -444,10 +505,16 @@ export default function ProjectWizardModal({
 
         setProgress(isEditing ? 'Updating shelter...' : 'Saving shelter...');
 
+        const resolvedProg = selectedProgram;
+        const resolvedSlug = resolvedProg?.slug || programId;
+
         const payload = {
           name: shelterForm.name.trim(),
-          category: 'welfare_of_homeless',
-          pathway,
+          category: resolvedSlug,
+          mainCategory:
+            resolvedProg?.category || mainCategory || 'welfare_of_homeless',
+          programId: resolvedProg?.id || programId,
+          pathway: resolvedSlug,
           address: shelterForm.address.trim(),
           mapUrl: shelterForm.mapUrl.trim(),
           capacity: shelterForm.capacity
@@ -488,7 +555,7 @@ export default function ProjectWizardModal({
       return 'Edit Project';
     }
     if (step === 'category') return 'Add New Content';
-    if (step === 'pathway') return 'Select Care Pathway';
+    if (step === 'pathway') return 'Select Program / Pathway';
     if (step === 'type') return 'Select Content Type';
     if (contentType === 'event') return 'Add New Event';
     if (contentType === 'shelter') return 'Add New Shelter';
@@ -589,7 +656,7 @@ export default function ProjectWizardModal({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {PROJECT_CATEGORIES.map((cat) => {
+                {categories.map((cat) => {
                   const selected = mainCategory === cat.id;
                   return (
                     <button
@@ -597,6 +664,7 @@ export default function ProjectWizardModal({
                       type="button"
                       onClick={() => {
                         setMainCategory(cat.id);
+                        setProgramId('');
                         setError(null);
                       }}
                       className={`text-left p-5 rounded-xl border-2 transition cursor-pointer flex flex-col gap-3 ${
@@ -632,7 +700,11 @@ export default function ProjectWizardModal({
                           {cat.label}
                         </p>
                         <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                          {cat.description}
+                          {cat.adminDescription || cat.description}
+                        </p>
+                        <p className="text-[11px] font-semibold text-blue-600 mt-2">
+                          {cat.programs.length}{' '}
+                          {cat.programs.length === 1 ? 'Program' : 'Programs'} available
                         </p>
                       </div>
                     </button>
@@ -642,30 +714,31 @@ export default function ProjectWizardModal({
             </div>
           )}
 
-          {/* STEP 2 (Flow B): Select Care Pathway */}
+          {/* STEP 2 (Dynamic Programs): Select Program / Care Pathway */}
           {step === 'pathway' && (
             <div className="space-y-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1">
-                  Welfare of Homeless People
+                  {selectedCategoryObj?.label ||
+                    formatCategoryLabel(mainCategory, livePrograms)}
                 </p>
                 <p className="text-base font-semibold text-gray-900">
-                  Select a Care Pathway
+                  Select a Program / Care Pathway
                 </p>
                 <p className="text-sm text-gray-500 mt-1">
-                  Choose which of the four care pathways this item belongs to.
+                  Choose which live CMS program this item belongs to.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {CARE_PATHWAYS.map((pw) => {
-                  const selected = pathway === pw.id;
+                {programsForCategory.map((prog, idx) => {
+                  const selected = programId === prog.id;
                   return (
                     <button
-                      key={pw.id}
+                      key={prog.id}
                       type="button"
                       onClick={() => {
-                        setPathway(pw.id);
+                        setProgramId(prog.id);
                         setError(null);
                       }}
                       className={`text-left p-4 rounded-xl border-2 transition cursor-pointer flex items-start gap-3.5 ${
@@ -681,12 +754,12 @@ export default function ProjectWizardModal({
                             : 'bg-gray-100 text-gray-600'
                         }`}
                       >
-                        <i className={pw.icon}></i>
+                        <i className={prog.icon || 'fa-solid fa-hand-holding-heart'}></i>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 tabular-nums">
-                            Pathway {pw.step}
+                            Program {prog.step || String(idx + 1).padStart(2, '0')}
                           </span>
                           <span
                             className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
@@ -701,7 +774,7 @@ export default function ProjectWizardModal({
                           </span>
                         </div>
                         <p className="font-semibold text-gray-900 text-sm mt-1 leading-snug">
-                          {pw.label}
+                          {prog.title}
                         </p>
                       </div>
                     </button>
@@ -711,12 +784,14 @@ export default function ProjectWizardModal({
             </div>
           )}
 
-          {/* STEP 3 (Flow B): Select Content Type */}
+          {/* STEP 3: Select Content Type */}
           {step === 'type' && (
             <div className="space-y-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1">
-                  Welfare of Homeless People · {selectedPathwayInfo?.label}
+                  {selectedCategoryObj?.label ||
+                    formatCategoryLabel(mainCategory, livePrograms)}{' '}
+                  · {selectedProgram?.title}
                 </p>
                 <p className="text-base font-semibold text-gray-900">
                   What would you like to add?
@@ -780,20 +855,20 @@ export default function ProjectWizardModal({
             </div>
           )}
 
-          {/* STEP 4 (or Step 2 for Flow A): Dynamic Form */}
+          {/* STEP 4 (or Step 2 for Needy Welfare): Dynamic Form */}
           {step === 'form' && (
             <form id="project-wizard-form" onSubmit={handleSubmit} className="space-y-5">
               {/* Context summary strip */}
               <div className="rounded-xl bg-gray-50 border border-gray-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-gray-800">
-                    {getCategoryLabel(mainCategory)}
+                    {formatCategoryLabel(mainCategory, livePrograms)}
                   </span>
-                  {selectedPathwayInfo && (
+                  {selectedProgram && (
                     <>
                       <span className="text-gray-400">/</span>
                       <span className="font-medium text-blue-700">
-                        {selectedPathwayInfo.label}
+                        {selectedProgram.title}
                       </span>
                     </>
                   )}
@@ -809,23 +884,52 @@ export default function ProjectWizardModal({
                 )}
               </div>
 
-              {/* Allow updating Care Pathway when editing a Homeless Welfare item */}
-              {isEditing && mainCategory === 'welfare_of_homeless' && (
+              {/* Dynamic Program selector when editing or linking a Needy Welfare project */}
+              {(isEditing || isNeedyProject) && (
                 <label className="block">
                   <span className="text-sm font-bold text-gray-800 mb-1.5 block">
-                    Care Pathway
+                    Linked Program{' '}
+                    {isNeedyProject && (
+                      <span className="text-xs font-normal text-gray-400">
+                        (optional — links this project to a specific CMS program)
+                      </span>
+                    )}
                   </span>
                   <select
-                    value={pathway}
-                    onChange={(e) => setPathway(e.target.value)}
+                    value={programId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setProgramId(nextId);
+                      const matched = resolveProgram(livePrograms, nextId);
+                      if (matched?.category) {
+                        setMainCategory(matched.category);
+                      }
+                    }}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">— Select Care Pathway —</option>
-                    {CARE_PATHWAYS.map((pw) => (
-                      <option key={pw.id} value={pw.id}>
-                        {pw.label}
-                      </option>
-                    ))}
+                    <option value="">
+                      {isNeedyProject
+                        ? '— General Welfare of Needy People —'
+                        : '— Select Linked Program —'}
+                    </option>
+                    {(isNeedyProject
+                      ? livePrograms.filter((p) => p.category === 'welfare_of_needy')
+                      : categories
+                    ).map((entry) =>
+                      isNeedyProject ? (
+                        <option key={entry.id} value={entry.id}>
+                          {entry.title}
+                        </option>
+                      ) : (
+                        <optgroup key={entry.id} label={entry.label}>
+                          {entry.programs.map((prog) => (
+                            <option key={prog.id} value={prog.id}>
+                              {prog.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )
+                    )}
                   </select>
                 </label>
               )}

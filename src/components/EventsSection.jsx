@@ -8,6 +8,8 @@ import ScrollReveal from './animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from './animations/ScrollStagger';
 import InfiniteScrollTrigger from './animations/InfiniteScrollTrigger';
 import { toPlainText } from '@/lib/richText';
+import { usePrograms } from '@/components/SiteConfigProvider';
+import { resolveProgram } from '@/lib/programs';
 
 export default function EventsSection({
   events = [],
@@ -18,6 +20,7 @@ export default function EventsSection({
   initialCount = 6,
   batchSize = 6,
 }) {
+  const livePrograms = usePrograms();
   // If showViewAll is true (homepage preview), limit to initialCount (e.g. 3 or 6).
   // If showViewAll is false (full /events page), progressively load more items as user scrolls!
   const [visibleCount, setVisibleCount] = useState(
@@ -59,7 +62,9 @@ export default function EventsSection({
         ) : (
           <>
             <ScrollStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {displayedEvents.map((event) => (
+              {displayedEvents.map((event) => {
+                const linkedProgram = resolveProgram(livePrograms, event);
+                return (
                 <ScrollStaggerItem key={event.id} className="flex">
                   <Link
                     href={`/events/${event.id}`}
@@ -100,6 +105,11 @@ export default function EventsSection({
                     </div>
 
                     <div className="p-6 flex flex-col grow">
+                      {linkedProgram && (
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-brand-red mb-1.5 truncate">
+                          {linkedProgram.title}
+                        </p>
+                      )}
                       <h3 className="font-heading text-2xl font-bold text-gray-900 mb-3 group-hover:text-brand-blue transition-colors">
                         {event.title}
                       </h3>
@@ -113,7 +123,8 @@ export default function EventsSection({
                     </div>
                   </Link>
                 </ScrollStaggerItem>
-              ))}
+                );
+              })}
             </ScrollStagger>
 
             {/* Scroll-triggered loader for full page view */}

@@ -1,6 +1,9 @@
 import EmergencyShortTermCare from '@/components/EmergencyShortTermCare';
 import { getProjects } from '@/lib/projects';
-import { getCmsProgramBySlug, getHomeContent } from '@/lib/cmsServer';
+import { getEvents } from '@/lib/events';
+import { getShelters } from '@/lib/shelters';
+import { getCmsPrograms, getHomeContent } from '@/lib/cmsServer';
+import { matchesProgram, resolveProgram } from '@/lib/programs';
 
 export const metadata = {
   title: 'Emergency Care & Short-Term Care | Helping Hearts NGO',
@@ -11,19 +14,32 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function EmergencyCarePage() {
-  const [projects, cmsProgram, home] = await Promise.all([
-    getProjects({
-      category: 'welfare_of_homeless',
-      pathway: 'emergency-care',
-    }),
-    getCmsProgramBySlug('emergency-care'),
-    getHomeContent(),
-  ]);
+  const [allProjects, allEvents, allShelters, allPrograms, home] =
+    await Promise.all([
+      getProjects(),
+      getEvents(),
+      getShelters(),
+      getCmsPrograms(),
+      getHomeContent(),
+    ]);
+
+  const cmsProgram = resolveProgram(allPrograms, 'emergency-care') || {
+    id: 'emergency-care',
+    slug: 'emergency-care',
+  };
+
+  const projects = allProjects.filter(
+    (p) => p.category !== 'welfare_of_needy' && matchesProgram(p, cmsProgram)
+  );
+  const events = allEvents.filter((ev) => matchesProgram(ev, cmsProgram));
+  const shelters = allShelters.filter((s) => matchesProgram(s, cmsProgram));
 
   return (
     <EmergencyShortTermCare
       program={cmsProgram}
       projects={projects}
+      events={events}
+      shelters={shelters}
       ctaData={home.volunteerCta}
     />
   );

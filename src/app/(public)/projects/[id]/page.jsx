@@ -5,7 +5,9 @@ import RichText from '@/components/RichText';
 import PhotoGallery from '@/components/PhotoGallery';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import ScrollReveal from '@/components/animations/ScrollReveal';
-import { getPathwayInfo, getProjectById } from '@/lib/projects';
+import { getProjectById } from '@/lib/projects';
+import { getCmsPrograms } from '@/lib/cmsServer';
+import { formatCategoryLabel, resolveProgram } from '@/lib/programs';
 import { isRichEmpty } from '@/lib/richText';
 
 export const dynamic = 'force-dynamic';
@@ -27,14 +29,21 @@ export async function generateMetadata({ params }) {
 
 export default async function ProjectDetailsPage({ params }) {
   const { id } = await params;
-  const project = await getProjectById(id);
+  const [project, allPrograms] = await Promise.all([
+    getProjectById(id),
+    getCmsPrograms(),
+  ]);
 
   // Welfare of Needy People projects are rendered inline on /programs only.
   if (!project || project.category === 'welfare_of_needy') {
     notFound();
   }
 
-  const pathwayInfo = getPathwayInfo(project.pathway);
+  const linkedProgram = resolveProgram(allPrograms, project);
+  const categoryLabel = formatCategoryLabel(
+    linkedProgram?.category || project.category,
+    allPrograms
+  );
   const hasBenefits = !isRichEmpty(project.benefits);
   const galleryImages = project.images ?? [];
 
@@ -65,22 +74,22 @@ export default async function ProjectDetailsPage({ params }) {
               <Link href="/projects" className="hover:text-white transition">
                 Projects
               </Link>
-              {pathwayInfo && (
+              {linkedProgram && (
                 <>
                   <span className="text-white/40">/</span>
                   <Link
-                    href={pathwayInfo.href}
+                    href={`/programs/${linkedProgram.slug}`}
                     className="hover:text-white transition"
                   >
-                    {pathwayInfo.label}
+                    {linkedProgram.title}
                   </Link>
                 </>
               )}
             </nav>
 
-            {pathwayInfo && (
+            {linkedProgram && (
               <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-3">
-                Welfare of Homeless People · {pathwayInfo.label}
+                {categoryLabel} · {linkedProgram.title}
               </p>
             )}
 
@@ -148,12 +157,12 @@ export default async function ProjectDetailsPage({ params }) {
               All Projects
             </Link>
 
-            {pathwayInfo && (
+            {linkedProgram && (
               <Link
-                href={pathwayInfo.href}
+                href={`/programs/${linkedProgram.slug}`}
                 className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-brand-blue text-white font-bold font-heading hover:bg-brand-red transition-all shadow-sm"
               >
-                <span>Explore {pathwayInfo.shortLabel}</span>
+                <span>Explore {linkedProgram.shortTitle || linkedProgram.title}</span>
                 <i className="fa-solid fa-arrow-right text-xs"></i>
               </Link>
             )}

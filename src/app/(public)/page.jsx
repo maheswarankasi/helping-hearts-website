@@ -9,16 +9,21 @@ import SheltersSection from '@/components/SheltersSection';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import { getEvents } from '@/lib/events';
 import { getShelters } from '@/lib/shelters';
-import { getHomeContent, getImpactContent } from '@/lib/cmsServer';
+import {
+  getCmsPrograms,
+  getHomeContent,
+  getImpactContent,
+} from '@/lib/cmsServer';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [events, shelters, home, impact] = await Promise.all([
+  const [events, shelters, home, impact, programs] = await Promise.all([
     getEvents({ limit: 3 }),
     getShelters({ limit: 2 }),
     getHomeContent(),
     getImpactContent(),
+    getCmsPrograms(),
   ]);
 
   return (
@@ -31,7 +36,7 @@ export default async function HomePage() {
         title={impact.title}
         subtitle={impact.subtitle}
       />
-      <ProgramsTeaser data={home.programsTeaser} />
+      <ProgramsTeaser data={home.programsTeaser} programs={programs} />
       <VideoSection data={home.video} />
       <EventsSection events={events} />
       <SheltersSection shelters={shelters} />

@@ -7,11 +7,17 @@ import CmsSectionCard, { cmsInputCls, cmsLabelCls } from './CmsSectionCard';
 import CmsImageUploader from './CmsImageUploader';
 import { EMPTY_DOC, fromPlainText, isRichDoc, toPlainText } from '@/lib/richText';
 import { slugifyProgram } from '@/lib/cmsDefaults';
+import {
+  formatCategoryLabel,
+  getProgramCategories,
+  slugifyCategory,
+} from '@/lib/programs';
 
 const EMPTY_PROGRAM = {
   id: '',
   slug: '',
   category: 'welfare_of_homeless',
+  categoryLabel: 'Welfare of Homeless People',
   order: 5,
   step: '05',
   title: '',
@@ -23,6 +29,7 @@ const EMPTY_PROGRAM = {
   shortDescription: '',
   description: EMPTY_DOC,
   benefits: EMPTY_DOC,
+  beneficiaries: '',
   stat: '',
   image: '',
   imageAlt: '',
@@ -44,10 +51,14 @@ export default function ProgramsManagerTab({
   const [filterCat, setFilterCat] = useState('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
+  const [customCategoryName, setCustomCategoryName] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState(null);
+
+  const categories = useMemo(() => getProgramCategories(programs), [programs]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -57,13 +68,16 @@ export default function ProgramsManagerTab({
       return (
         String(p.title || '').toLowerCase().includes(q) ||
         String(p.slug || '').toLowerCase().includes(q) ||
-        String(p.shortDescription || '').toLowerCase().includes(q)
+        String(p.shortDescription || '').toLowerCase().includes(q) ||
+        String(p.categoryLabel || '').toLowerCase().includes(q)
       );
     });
   }, [programs, filterCat, search]);
 
   const openNew = () => {
     setFormError(null);
+    setIsCustomCategory(false);
+    setCustomCategoryName('');
     const nextOrder = programs.length + 1;
     setEditing({
       ...EMPTY_PROGRAM,
@@ -74,9 +88,14 @@ export default function ProgramsManagerTab({
 
   const openEdit = (prog) => {
     setFormError(null);
+    setIsCustomCategory(false);
+    setCustomCategoryName('');
     setEditing({
       ...EMPTY_PROGRAM,
       ...prog,
+      categoryLabel:
+        prog.categoryLabel || formatCategoryLabel(prog.category, programs),
+      beneficiaries: prog.beneficiaries || prog.stat || '',
       description: isRichDoc(prog.description)
         ? prog.description
         : fromPlainText(prog.description || prog.overview || ''),
@@ -108,6 +127,20 @@ export default function ProgramsManagerTab({
       return;
     }
 
+    let finalCategory = editing.category || 'welfare_of_homeless';
+    let finalCategoryLabel =
+      editing.categoryLabel || formatCategoryLabel(finalCategory, programs);
+
+    if (isCustomCategory) {
+      if (!customCategoryName.trim()) {
+        setFormError('Please enter a name for the new category.');
+        return;
+      }
+      finalCategory =
+        slugifyCategory(customCategoryName) || `category_${Date.now()}`;
+      finalCategoryLabel = customCategoryName.trim();
+    }
+
     const computedSlug =
       slugifyProgram(editing.slug || editing.title) || `program-${Date.now()}`;
 
@@ -116,15 +149,19 @@ export default function ProgramsManagerTab({
     try {
       const payload = {
         ...editing,
+        category: finalCategory,
+        categoryLabel: finalCategoryLabel,
         slug: computedSlug,
         id: editing.id || computedSlug,
         shortTitle: editing.shortTitle || editing.title,
         shortDescription:
           editing.shortDescription?.trim() ||
           toPlainText(editing.description).slice(0, 220),
+        beneficiaries: editing.beneficiaries?.trim() || '',
         stat:
           editing.stat?.trim() ||
-          (editing.category === 'welfare_of_needy'
+          editing.beneficiaries?.trim() ||
+          (finalCategory === 'welfare_of_needy'
             ? toPlainText(editing.benefits)
             : ''),
         objectives: (editing.objectives || [])
@@ -137,6 +174,8 @@ export default function ProgramsManagerTab({
 
       await onSaveProgram(payload);
       setEditing(null);
+      setIsCustomCategory(false);
+      setCustomCategoryName('');
     } catch (err) {
       setFormError(err?.message || 'Failed to save program.');
     } finally {
@@ -157,7 +196,8 @@ export default function ProgramsManagerTab({
 
   // --- CREATE / EDIT FORM VIEW ---
   if (editing) {
-    const isHomeless = editing.category === 'welfare_of_homeless';
+    const isNeedy = !isCustomCategory && editing.category === 'welfare_of_needy';
+    const isPathwayStyle = !isNeedy;
     const isNew = !editing.id;
 
     return (
@@ -185,23 +225,55 @@ export default function ProgramsManagerTab({
 
         <CmsSectionCard
           title="Program Details & Routing"
-          description="Core metadata, category placement, and display order on /programs."
+          description="Core metadata, category placement, and display order. Changes automatically sync with Manage Projects and all public pages."
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className={cmsLabelCls}>Program Category</label>
               <select
-                value={editing.category}
-                onChange={(e) => updateField({ category: e.target.value })}
+                value={isCustomCategory ? '__custom__' : editing.category}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '__custom__') {
+                    setIsCustomCategory(true);
+                  } else {
+                    setIsCustomCategory(false);
+                    const matchedCat = categories.find((c) => c.id === val);
+                    updateField({
+                      category: val,
+                      categoryLabel:
+                        matchedCat?.label || formatCategoryLabel(val, programs),
+                    });
+                  }
+                }}
                 className={cmsInputCls}
               >
-                <option value="welfare_of_homeless">
-                  Welfare of Homeless People (Care Pathway)
-                </option>
-                <option value="welfare_of_needy">
-                  Welfare of Needy People (Public Healthcare)
-                </option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.label}
+                  </option>
+                ))}
+                <option value="__custom__">+ Create New Category...</option>
               </select>
+
+              {isCustomCategory && (
+                <div className="mt-2.5">
+                  <input
+                    type="text"
+                    required
+                    value={customCategoryName}
+                    onChange={(e) => setCustomCategoryName(e.target.value)}
+                    placeholder="Enter new category name (e.g. Education & Youth)"
+                    className={cmsInputCls}
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Category key:{' '}
+                    <span className="font-mono">
+                      {slugifyCategory(customCategoryName) || '...'}
+                    </span>
+                  </p>
+                </div>
+              )}
             </div>
 
             <div>
@@ -233,11 +305,12 @@ export default function ProgramsManagerTab({
                 placeholder="e.g. emergency-care"
                 className={`${cmsInputCls} font-mono text-xs`}
               />
-              {isHomeless && (
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Public detail URL: <span className="font-mono">/programs/{editing.slug || '...'}</span>
-                </p>
-              )}
+              <p className="text-[11px] text-slate-500 mt-1">
+                Public detail URL:{' '}
+                <span className="font-mono">
+                  /programs/{editing.slug || '...'}
+                </span>
+              </p>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
@@ -272,9 +345,23 @@ export default function ProgramsManagerTab({
                 >
                   <option value="blue">Navy Blue</option>
                   <option value="red">Crimson Red</option>
+                  <option value="amber">Amber Gold</option>
                   <option value="emerald">Emerald</option>
                 </select>
               </div>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className={cmsLabelCls}>
+                Beneficiaries Reached / Headline Reach
+              </label>
+              <input
+                type="text"
+                value={editing.beneficiaries || ''}
+                onChange={(e) => updateField({ beneficiaries: e.target.value })}
+                placeholder="e.g. 394 beneficiaries · 145 beds · 2,01,351+ people guided"
+                className={cmsInputCls}
+              />
             </div>
 
             <div className="md:col-span-2">
@@ -293,7 +380,7 @@ export default function ProgramsManagerTab({
               />
             </div>
 
-            {isHomeless && (
+            {isPathwayStyle && (
               <div className="md:col-span-2">
                 <label className={cmsLabelCls}>Detail Page Tagline / Lead Statement</label>
                 <textarea
@@ -330,7 +417,7 @@ export default function ProgramsManagerTab({
               />
             </div>
 
-            {editing.category === 'welfare_of_needy' ? (
+            {isNeedy ? (
               <div>
                 <label className={cmsLabelCls}>
                   Headline Impact / Benefit Line (shown with chart icon on card)
@@ -346,7 +433,7 @@ export default function ProgramsManagerTab({
             ) : (
               <div>
                 <label className={cmsLabelCls}>
-                  Key Benefits / Concluding Note (Optional)
+                  Benefits / Concluding Note (Optional)
                 </label>
                 <RichTextEditor
                   value={editing.benefits}
@@ -382,7 +469,7 @@ export default function ProgramsManagerTab({
           }
         >
           <div className="space-y-4">
-            {isHomeless && (
+            {isPathwayStyle && (
               <div>
                 <label className={cmsLabelCls}>Reporting Period Summary</label>
                 <textarea
@@ -472,11 +559,11 @@ export default function ProgramsManagerTab({
           </div>
         </CmsSectionCard>
 
-        {/* Objectives & Who It Supports (for Homeless Care Pathways) */}
-        {isHomeless && (
+        {/* Objectives & Who It Supports */}
+        {isPathwayStyle && (
           <CmsSectionCard
             title="Objectives & Who It Supports"
-            description="Shown on the dedicated Care Pathway detail page."
+            description="Shown on the dedicated Program detail page."
             actions={
               <button
                 type="button"
@@ -579,7 +666,7 @@ export default function ProgramsManagerTab({
           <div className="text-sm text-blue-900">
             <p className="font-bold">Default Programs Preview</p>
             <p className="text-xs text-blue-800/80 mt-0.5">
-              These 9 programs are currently loaded from built-in defaults. Initialize CMS content to save them to Firestore so you can edit or delete any of them.
+              These {programs.length} programs are currently loaded from built-in defaults. Initialize CMS content to save them to Firestore so you can edit or delete any of them.
             </p>
           </div>
           <button
@@ -604,28 +691,29 @@ export default function ProgramsManagerTab({
       {/* Toolbar */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: 'all', label: `All (${programs.length})` },
-            {
-              id: 'welfare_of_homeless',
-              label: `Homeless Welfare (${programs.filter((p) => p.category === 'welfare_of_homeless').length})`,
-            },
-            {
-              id: 'welfare_of_needy',
-              label: `Needy Welfare (${programs.filter((p) => p.category === 'welfare_of_needy').length})`,
-            },
-          ].map((tab) => (
+          <button
+            type="button"
+            onClick={() => setFilterCat('all')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+              filterCat === 'all'
+                ? 'bg-slate-900 text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            All ({programs.length})
+          </button>
+          {categories.map((cat) => (
             <button
-              key={tab.id}
+              key={cat.id}
               type="button"
-              onClick={() => setFilterCat(tab.id)}
+              onClick={() => setFilterCat(cat.id)}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
-                filterCat === tab.id
+                filterCat === cat.id
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {tab.label}
+              {cat.shortLabel} ({cat.programs.length})
             </button>
           ))}
         </div>
@@ -689,13 +777,21 @@ export default function ProgramsManagerTab({
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
-                      {prog.category === 'welfare_of_homeless'
-                        ? 'Welfare of Homeless People'
-                        : 'Welfare of Needy People'}{' '}
+                      {prog.categoryLabel ||
+                        formatCategoryLabel(prog.category, programs)}{' '}
                       · Order{' '}
                       <span className="tabular-nums font-semibold">
                         {prog.order ?? 1}
                       </span>
+                      {prog.beneficiaries && (
+                        <>
+                          {' '}
+                          ·{' '}
+                          <span className="text-blue-700 font-medium">
+                            {prog.beneficiaries}
+                          </span>
+                        </>
+                      )}
                       {Array.isArray(prog.impactMetrics) &&
                         prog.impactMetrics.length > 0 && (
                           <>

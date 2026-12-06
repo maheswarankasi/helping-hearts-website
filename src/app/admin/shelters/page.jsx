@@ -16,11 +16,17 @@ import RichTextEditor from '@/components/admin/RichTextEditor';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import ExportButton from '@/components/admin/ExportButton';
 import { EMPTY_DOC, isRichEmpty, toStoredValue } from '@/lib/richText';
-import { getCategoryBadgeStyle, PROGRAMME_CATEGORIES } from '@/lib/shelterCategories';
+import {
+  getDefaultProgramsNormalized,
+  getProgramsClient,
+  getProgramToneStyle,
+  matchesProgram,
+  resolveProgram,
+} from '@/lib/programs';
 
 const EMPTY_FORM = {
   name: '',
-  category: 'long-term',
+  programId: 'long-term',
   address: '',
   mapUrl: '',
   capacity: '',
@@ -28,6 +34,7 @@ const EMPTY_FORM = {
 };
 
 export default function AdminSheltersPage() {
+  const [programs, setPrograms] = useState(() => getDefaultProgramsNormalized());
   const [shelters, setShelters] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -45,22 +52,34 @@ export default function AdminSheltersPage() {
   const [existingImages, setExistingImages] = useState([]);
   const [images, setImages] = useState([]);
 
-  const loadShelters = async () => {
+  const shelterPrograms = useMemo(() => {
+    const nonNeedy = programs.filter((p) => p.category !== 'welfare_of_needy');
+    return nonNeedy.length > 0 ? nonNeedy : programs;
+  }, [programs]);
+
+  const loadData = async () => {
     try {
-      const { getShelters } = await import('@/lib/shelters');
-      return await getShelters();
+      const [{ getShelters }, livePrograms] = await Promise.all([
+        import('@/lib/shelters'),
+        getProgramsClient(),
+      ]);
+      const data = await getShelters();
+      return { data, livePrograms };
     } catch (e) {
       console.warn('Could not read shelters:', e);
-      return [];
+      return { data: [], livePrograms: getDefaultProgramsNormalized() };
     }
   };
 
   useEffect(() => {
     let isActive = true;
 
-    loadShelters()
-      .then((data) => {
-        if (isActive) setShelters(data);
+    loadData()
+      .then(({ data, livePrograms }) => {
+        if (isActive) {
+          setShelters(data);
+          setPrograms(livePrograms);
+        }
       })
       .catch((err) => {
         console.error('Error fetching shelters:', err);
@@ -77,7 +96,9 @@ export default function AdminSheltersPage() {
 
   const refresh = async () => {
     try {
-      setShelters(await loadShelters());
+      const { data, livePrograms } = await loadData();
+      setShelters(data);
+      setPrograms(livePrograms);
     } catch (err) {
       console.error('Error refreshing shelters:', err);
     }
@@ -85,7 +106,12 @@ export default function AdminSheltersPage() {
 
   const openCreate = () => {
     setEditingId(null);
-    setFormData(EMPTY_FORM);
+    const defaultProg =
+      shelterPrograms.find((p) => p.slug === 'long-term') || shelterPrograms[0];
+    setFormData({
+      ...EMPTY_FORM,
+      programId: defaultProg?.id || 'long-term',
+    });
     setExistingImages([]);
     setImages([]);
     setError(null);
@@ -94,9 +120,10 @@ export default function AdminSheltersPage() {
 
   const openEdit = (shelter) => {
     setEditingId(shelter.id);
+    const matched = resolveProgram(programs, shelter);
     setFormData({
       name: shelter.name ?? '',
-      category: shelter.category ?? 'long-term',
+      programId: matched?.id || shelter.programId || shelter.category || 'long-term',
       address: shelter.address ?? '',
       mapUrl: shelter.mapUrl ?? '',
       capacity: shelter.capacity ?? '',
@@ -116,8 +143,8 @@ export default function AdminSheltersPage() {
       return;
     }
 
-    if (!formData.category) {
-      setError('Please select a shelter category.');
+    if (!formData.programId) {
+      setError('Please select a linked program.');
       return;
     }
 
@@ -151,10 +178,15 @@ export default function AdminSheltersPage() {
 
       setProgress(editingId ? 'Updating shelter...' : 'Saving shelter...');
 
-      // Clean payload: shelterType / tag is completely omitted
+      const selectedProg = resolveProgram(programs, formData.programId);
+      const slug = selectedProg?.slug || formData.programId;
+
       const payload = {
         name: formData.name.trim(),
-        category: formData.category,
+        programId: selectedProg?.id || formData.programId,
+        pathway: slug,
+        category: slug,
+        mainCategory: selectedProg?.category || 'welfare_of_homeless',
         address: formData.address.trim(),
         mapUrl: formData.mapUrl.trim(),
         capacity: formData.capacity ? String(formData.capacity).trim() : '',
@@ -209,11 +241,26 @@ export default function AdminSheltersPage() {
   const update = (field) => (e) =>
     setFormData((prev) => ({ ...prev, [field]: e.target.value }));
 
-  // Filter shelters by Category and Name
+  // Filter shelters by linked Program and Name
   const filteredShelters = useMemo(() => {
+    const selectedProg =
+      selectedCategoryFilter === 'all'
+        ? null
+        : programs.find(
+            (p) =>
+              p.id === selectedCategoryFilter || p.slug === selectedCategoryFilter
+          );
+
     return shelters.filter((shelter) => {
-      if (selectedCategoryFilter !== 'all' && shelter.category !== selectedCategoryFilter) {
-        return false;
+      if (selectedCategoryFilter !== 'all') {
+        if (selectedProg) {
+          if (!matchesProgram(shelter, selectedProg)) return false;
+        } else if (
+          shelter.programId !== selectedCategoryFilter &&
+          shelter.category !== selectedCategoryFilter
+        ) {
+          return false;
+        }
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -221,19 +268,14 @@ export default function AdminSheltersPage() {
       }
       return true;
     });
-  }, [shelters, selectedCategoryFilter, searchQuery]);
+  }, [shelters, selectedCategoryFilter, searchQuery, programs]);
 
   const exportRows = useMemo(() => {
     return filteredShelters.map((s) => ({
       ...s,
-      categoryName:
-        s.category === 'mid-term'
-          ? 'Mid-Term'
-          : s.category === 'livelihood'
-          ? 'Livelihood'
-          : 'Long-Term',
+      categoryName: resolveProgram(programs, s)?.title || s.category || 'Long-Term',
     }));
-  }, [filteredShelters]);
+  }, [filteredShelters, programs]);
 
   return (
     <div>
@@ -241,7 +283,7 @@ export default function AdminSheltersPage() {
         <div>
           <h2 className="text-2xl font-bold text-gray-800">Manage Shelters</h2>
           <p className="text-sm text-gray-500 mt-1">
-            Create, categorize, and update care homes across Long-Term, Mid-Term, and Livelihood programmes.
+            Create, link, and update care homes across your live Website CMS programmes.
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
@@ -255,13 +297,13 @@ export default function AdminSheltersPage() {
         </div>
       </div>
 
-      {/* Category filter & Search toolbar */}
+      {/* Dynamic Program filter & Search toolbar */}
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-            Filter by Category:
+            Filter by Program:
           </span>
-          <div className="inline-flex rounded-lg border border-gray-200 p-1 bg-gray-50 text-xs font-medium">
+          <div className="inline-flex flex-wrap rounded-lg border border-gray-200 p-1 bg-gray-50 text-xs font-medium gap-1">
             <button
               type="button"
               onClick={() => setSelectedCategoryFilter('all')}
@@ -273,39 +315,24 @@ export default function AdminSheltersPage() {
             >
               All ({shelters.length})
             </button>
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryFilter('long-term')}
-              className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
-                selectedCategoryFilter === 'long-term'
-                  ? 'bg-blue-600 text-white shadow-xs font-semibold'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              Long-Term ({shelters.filter((s) => s.category === 'long-term').length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryFilter('mid-term')}
-              className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
-                selectedCategoryFilter === 'mid-term'
-                  ? 'bg-amber-600 text-white shadow-xs font-semibold'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              Mid-Term ({shelters.filter((s) => s.category === 'mid-term').length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryFilter('livelihood')}
-              className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
-                selectedCategoryFilter === 'livelihood'
-                  ? 'bg-emerald-600 text-white shadow-xs font-semibold'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              Livelihood ({shelters.filter((s) => s.category === 'livelihood').length})
-            </button>
+            {shelterPrograms.map((prog) => {
+              const count = shelters.filter((s) => matchesProgram(s, prog)).length;
+              const isSelected = selectedCategoryFilter === prog.id;
+              return (
+                <button
+                  key={prog.id}
+                  type="button"
+                  onClick={() => setSelectedCategoryFilter(prog.id)}
+                  className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
+                    isSelected
+                      ? 'bg-blue-600 text-white shadow-xs font-semibold'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  {prog.shortTitle || prog.title} ({count})
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -350,7 +377,7 @@ export default function AdminSheltersPage() {
           <thead>
             <tr className="bg-gray-50 border-b border-gray-100 text-sm text-gray-500 uppercase">
               <th className="px-6 py-4 font-medium">Shelter Name</th>
-              <th className="px-6 py-4 font-medium">Category</th>
+              <th className="px-6 py-4 font-medium">Linked Program</th>
               <th className="px-6 py-4 font-medium">Address</th>
               <th className="px-6 py-4 font-medium">Capacity</th>
               <th className="px-6 py-4 font-medium">Photos</th>
@@ -373,12 +400,12 @@ export default function AdminSheltersPage() {
                       {searchQuery
                         ? `No shelters match "${searchQuery}"`
                         : selectedCategoryFilter !== 'all'
-                        ? `No shelters listed under ${selectedCategoryFilter} category yet`
+                        ? 'No shelters listed under this program yet'
                         : 'No shelters yet. Click “Add Shelter” to create the first one.'}
                     </p>
                     {searchQuery && (
                       <p className="text-xs text-gray-400">
-                        Try searching with a different name or changing the category filter.
+                        Try searching with a different name or changing the program filter.
                       </p>
                     )}
                   </div>
@@ -386,7 +413,8 @@ export default function AdminSheltersPage() {
               </tr>
             ) : (
               filteredShelters.map((shelter) => {
-                const badge = getCategoryBadgeStyle(shelter.category);
+                const linkedProg = resolveProgram(programs, shelter);
+                const toneStyle = getProgramToneStyle(linkedProg?.tone);
                 return (
                   <tr key={shelter.id} className="hover:bg-gray-50 transition">
                     <td className="px-6 py-4">
@@ -394,10 +422,10 @@ export default function AdminSheltersPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${badge.bg}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${toneStyle.badgeBg}`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`}></span>
-                        {badge.label}
+                        <span className={`w-1.5 h-1.5 rounded-full ${toneStyle.dot}`}></span>
+                        {linkedProg?.shortTitle || linkedProg?.title || shelter.category}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-gray-600 truncate max-w-xs">
@@ -489,7 +517,7 @@ export default function AdminSheltersPage() {
                 />
               </label>
 
-              {/* Side-by-side: Capacity (Number) and Shelter Category (Dropdown) */}
+              {/* Side-by-side: Capacity (Number) and Linked Program (Dynamic Dropdown) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <label className="block">
                   <span className="text-base font-bold text-gray-800 mb-2 block">
@@ -507,23 +535,19 @@ export default function AdminSheltersPage() {
 
                 <label className="block">
                   <span className="text-base font-bold text-gray-800 mb-2 block">
-                    Shelter Category <span className="text-red-500">*</span>
+                    Linked Program <span className="text-red-500">*</span>
                   </span>
                   <select
                     required
                     className="w-full border p-3 rounded-lg bg-white font-medium text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    value={formData.category}
-                    onChange={update('category')}
+                    value={formData.programId}
+                    onChange={update('programId')}
                   >
-                    <option value="long-term">
-                      Long-Term
-                    </option>
-                    <option value="mid-term">
-                      Mid-Term
-                    </option>
-                    <option value="livelihood">
-                      Livelihood
-                    </option>
+                    {programs.map((prog) => (
+                      <option key={prog.id} value={prog.id}>
+                        {prog.title}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </div>

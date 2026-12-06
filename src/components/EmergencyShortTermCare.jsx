@@ -6,21 +6,19 @@ import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import { emergencyCareProgramme } from '@/lib/emergencyCareData';
 import PathwayProjectsSection from '@/components/PathwayProjectsSection';
+import PathwayEventsSection from '@/components/PathwayEventsSection';
+import ProgrammeSheltersGrid from '@/components/ProgrammeSheltersGrid';
 import RichText from '@/components/RichText';
 import { isRichEmpty } from '@/lib/richText';
 
 /**
  * Dedicated, responsive component for the "Emergency Care & Short-Term Care" programme.
- * Features exact copy and statistics from the Helping Hearts Programme Report & PDF:
- * - 24/7 Crisis Rescue & Intake Helpline
- * - Core Services: Rescue Services, Medical Care, and Support Services
- * - Operating Facilities & Model Centres: Government Hospital Campus ECRCs
- * - Verified Impact Metrics & Demographic Breakdown (265 Rescues, 145 Beds)
- * - Continuum of Care Transition CTA
  */
 export default function EmergencyShortTermCare({
   program = null,
   projects = [],
+  events = [],
+  shelters = [],
   ctaData = null,
 }) {
   const merged = {
@@ -71,7 +69,7 @@ export default function EmergencyShortTermCare({
         eyebrow="Homeless Welfare Programme · Step 01"
         title={title}
         description={tagline}
-        breadcrumb="Emergency Care & Short-Term Care"
+        breadcrumb={title}
       />
 
       <div className="bg-brand-cream min-h-screen py-12 lg:py-20">
@@ -411,11 +409,29 @@ export default function EmergencyShortTermCare({
             </div>
           </section>
 
-          {/* Projects under Emergency Care & Short Term Care — only rendered when projects exist */}
+          {/* Shelters linked directly to this program — only rendered when shelters exist */}
+          {shelters.length > 0 && (
+            <ProgrammeSheltersGrid
+              shelters={shelters}
+              categoryTitle={title}
+              categoryId={merged.slug || 'emergency-care'}
+              program={merged}
+            />
+          )}
+
+          {/* Projects linked to this program — only rendered when projects exist */}
           {projects.length > 0 && (
             <PathwayProjectsSection
               projects={projects}
-              pathwayLabel="Emergency Care & Short Term Care"
+              pathwayLabel={title}
+            />
+          )}
+
+          {/* Events linked to this program — only rendered when events exist */}
+          {events.length > 0 && (
+            <PathwayEventsSection
+              events={events}
+              programLabel={title}
             />
           )}
 

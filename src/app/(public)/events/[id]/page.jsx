@@ -7,6 +7,8 @@ import { isRichEmpty, toPlainText } from '@/lib/richText';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { getEventById } from '@/lib/events';
+import { getCmsPrograms } from '@/lib/cmsServer';
+import { resolveProgram } from '@/lib/programs';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -25,10 +27,14 @@ export async function generateMetadata({ params }) {
 
 export default async function EventDetailsPage({ params }) {
   const { id } = await params;
-  const event = await getEventById(id);
+  const [event, allPrograms] = await Promise.all([
+    getEventById(id),
+    getCmsPrograms(),
+  ]);
 
   if (!event) notFound();
 
+  const linkedProgram = resolveProgram(allPrograms, event);
   const galleryImages = event.images.slice(0);
 
   const hasImpact = !isRichEmpty(event.impact);
@@ -66,6 +72,15 @@ export default async function EventDetailsPage({ params }) {
             </nav>
 
             <div className="flex flex-wrap items-center gap-3 mb-6">
+              {linkedProgram && (
+                <Link
+                  href={`/programs/${linkedProgram.slug}`}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/25 bg-white/15 backdrop-blur-md text-white font-bold text-xs uppercase tracking-widest hover:bg-white/25 transition"
+                >
+                  <i className="fa-solid fa-layer-group text-brand-red"></i>{' '}
+                  {linkedProgram.title}
+                </Link>
+              )}
               {event.dateLabel && (
                 <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-white font-bold text-xs uppercase tracking-widest">
                   <i className="fa-solid fa-calendar-day text-brand-red"></i>{' '}
@@ -196,13 +211,22 @@ export default async function EventDetailsPage({ params }) {
             </ScrollReveal>
           )}
 
-          <ScrollReveal variant="fade-up" className="mt-14 text-center">
+          <ScrollReveal variant="fade-up" className="mt-14 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/events"
               className="inline-flex items-center gap-3 px-8 py-3.5 rounded-full border-2 border-brand-blue text-brand-blue font-bold font-heading hover:bg-brand-blue hover:text-white transition-all shadow-sm hover:-translate-y-1"
             >
               <i className="fa-solid fa-arrow-left"></i> Back to All Events
             </Link>
+            {linkedProgram && (
+              <Link
+                href={`/programs/${linkedProgram.slug}`}
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-brand-blue text-white font-bold font-heading hover:bg-brand-red transition-all shadow-sm hover:-translate-y-1"
+              >
+                <span>Explore {linkedProgram.shortTitle || linkedProgram.title}</span>
+                <i className="fa-solid fa-arrow-right text-xs"></i>
+              </Link>
+            )}
           </ScrollReveal>
         </div>
       </section>

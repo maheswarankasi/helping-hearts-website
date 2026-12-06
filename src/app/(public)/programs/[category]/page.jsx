@@ -5,16 +5,23 @@ import ProgrammeCategoryTabs from '@/components/ProgrammeCategoryTabs';
 import ProgrammeCategoryDetails from '@/components/ProgrammeCategoryDetails';
 import ProgrammeSheltersGrid from '@/components/ProgrammeSheltersGrid';
 import PathwayProjectsSection from '@/components/PathwayProjectsSection';
+import PathwayEventsSection from '@/components/PathwayEventsSection';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import { CATEGORY_MAP } from '@/lib/shelterCategories';
 import { getShelters } from '@/lib/shelters';
 import { getProjects } from '@/lib/projects';
-import { getCmsProgramBySlug, getHomeContent } from '@/lib/cmsServer';
+import { getEvents } from '@/lib/events';
+import { getCmsPrograms, getHomeContent } from '@/lib/cmsServer';
+import {
+  formatCategoryLabel,
+  matchesProgram,
+  resolveProgram,
+} from '@/lib/programs';
 
 export const dynamic = 'force-dynamic';
 
-async function resolveProgrammeCategory(categoryId) {
-  const cmsProgram = await getCmsProgramBySlug(categoryId);
+function buildProgrammeCategory(allPrograms, categoryId) {
+  const cmsProgram = resolveProgram(allPrograms, categoryId);
   const fallback = CATEGORY_MAP[categoryId] || null;
 
   if (!cmsProgram && !fallback) return null;
@@ -22,11 +29,12 @@ async function resolveProgrammeCategory(categoryId) {
   return {
     ...(fallback || {}),
     ...(cmsProgram || {}),
-    id: cmsProgram?.slug || fallback?.id || categoryId,
+    id: cmsProgram?.id || fallback?.id || categoryId,
     slug: cmsProgram?.slug || fallback?.slug || categoryId,
     badge:
       cmsProgram?.badge ||
       fallback?.badge ||
+      cmsProgram?.categoryLabel ||
       cmsProgram?.title ||
       'Care Pathway',
     icon: cmsProgram?.icon || fallback?.icon || 'fa-solid fa-hand-holding-heart',
@@ -48,10 +56,11 @@ async function resolveProgrammeCategory(categoryId) {
 export async function generateMetadata({ params }) {
   const { category: rawCategory } = await params;
   const categoryId = String(rawCategory || '').toLowerCase();
-  const category = await resolveProgrammeCategory(categoryId);
+  const allPrograms = await getCmsPrograms();
+  const category = buildProgrammeCategory(allPrograms, categoryId);
 
   if (!category) {
-    return { title: 'Programme Category Not Found | Helping Hearts NGO' };
+    return { title: 'Programme Not Found | Helping Hearts NGO' };
   }
 
   return {
@@ -64,29 +73,50 @@ export default async function ProgrammeCategoryPage({ params }) {
   const { category: rawCategory } = await params;
   const categoryId = String(rawCategory || '').toLowerCase();
 
-  const category = await resolveProgrammeCategory(categoryId);
+  // Fetch all live data in parallel
+  const [allPrograms, allShelters, allProjects, allEvents, home] =
+    await Promise.all([
+      getCmsPrograms(),
+      getShelters(),
+      getProjects(),
+      getEvents(),
+      getHomeContent(),
+    ]);
+
+  const category = buildProgrammeCategory(allPrograms, categoryId);
   if (!category) {
     notFound();
   }
 
-  // Fetch shelters, projects, and home CTA in parallel
-  const [allShelters, matchingProjects, home] = await Promise.all([
-    getShelters(),
-    getProjects({ category: 'welfare_of_homeless', pathway: categoryId }),
-    getHomeContent(),
-  ]);
-  const matchingShelters = allShelters.filter((s) => s.category === categoryId);
+  // Dynamically match all Shelters, Projects, and Events linked to this program
+  const matchingShelters = allShelters.filter((s) =>
+    matchesProgram(s, category)
+  );
+  const matchingProjects = allProjects.filter(
+    (p) => p.category !== 'welfare_of_needy' && matchesProgram(p, category)
+  );
+  const matchingEvents = allEvents.filter((ev) => matchesProgram(ev, category));
 
-  const shelterCounts = {
-    'long-term': allShelters.filter((s) => s.category === 'long-term').length,
-    'mid-term': allShelters.filter((s) => s.category === 'mid-term').length,
-    livelihood: allShelters.filter((s) => s.category === 'livelihood').length,
-  };
+  // Build dynamic sibling tabs for programmes in the same category
+  const siblingTabs = allPrograms.filter(
+    (p) =>
+      p.category === category.category &&
+      (category.category !== 'welfare_of_homeless' || p.slug !== 'emergency-care')
+  );
+
+  const shelterCounts = Object.fromEntries(
+    siblingTabs.map((prog) => [
+      prog.id,
+      allShelters.filter((s) => matchesProgram(s, prog)).length,
+    ])
+  );
+
+  const categoryEyebrow = formatCategoryLabel(category.category, allPrograms);
 
   return (
     <>
       <PageHeader
-        eyebrow="Our Programmes & Shelter Models"
+        eyebrow={categoryEyebrow}
         title={category.title}
         description={category.tagline || category.shortDescription}
         breadcrumb={category.title}
@@ -94,32 +124,46 @@ export default async function ProgrammeCategoryPage({ params }) {
 
       <section className="py-16 lg:py-24 bg-brand-cream min-h-screen">
         <div className="container mx-auto px-4 max-w-6xl">
-          {/* Top Quick Category Tabs */}
-          <ProgrammeCategoryTabs
-            activeCategory={categoryId}
-            shelterCounts={shelterCounts}
-          />
+          {/* Top Quick Program Tabs (dynamic from live CMS programs) */}
+          {siblingTabs.length > 1 && (
+            <ProgrammeCategoryTabs
+              programs={siblingTabs}
+              activeCategory={category.slug}
+              shelterCounts={shelterCounts}
+            />
+          )}
 
-          {/* Detailed Category Narrative, Objectives & Per-Program Impact Metrics */}
+          {/* Detailed Program Narrative, Objectives & Per-Program Impact Metrics */}
           <ProgrammeCategoryDetails category={category} />
 
-          {/* Shelters Filtered for this Category */}
+          {/* Shelters Linked to this Program — only shown when shelters exist */}
           {matchingShelters.length > 0 && (
             <div id="shelters-list" className="pt-8">
               <ProgrammeSheltersGrid
                 shelters={matchingShelters}
                 categoryTitle={category.title}
-                categoryId={categoryId}
+                categoryId={category.slug}
+                program={category}
               />
             </div>
           )}
 
-          {/* Projects Filtered for this Care Pathway — only rendered when projects exist */}
+          {/* Projects Linked to this Program — only rendered when projects exist */}
           {matchingProjects.length > 0 && (
             <div id="projects-list" className="pt-10">
               <PathwayProjectsSection
                 projects={matchingProjects}
                 pathwayLabel={category.title}
+              />
+            </div>
+          )}
+
+          {/* Events Linked to this Program — only rendered when events exist */}
+          {matchingEvents.length > 0 && (
+            <div id="events-list" className="pt-10">
+              <PathwayEventsSection
+                events={matchingEvents}
+                programLabel={category.title}
               />
             </div>
           )}

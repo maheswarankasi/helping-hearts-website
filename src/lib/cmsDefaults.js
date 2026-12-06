@@ -491,6 +491,7 @@ export const DEFAULT_PROGRAMS = [
       homelessWelfareProgram.focusAreas[0]?.description ||
       emergencyCareProgramme.tagline,
     benefits: fromPlainText(emergencyCareProgramme.concludingNote),
+    beneficiaries: '265 Rescues · 145 Beds',
     image: emergencyCareProgramme.image,
     imageAlt: emergencyCareProgramme.imageAlt,
     helpline: { ...emergencyCareProgramme.helpline },
@@ -514,6 +515,7 @@ export const DEFAULT_PROGRAMS = [
       livelihood: homelessWelfareProgram.focusAreas[3],
     };
     const focus = focusMap[cat.id];
+    const firstMetric = cat.impactMetrics?.[0];
     return {
       id: cat.id,
       slug: cat.slug,
@@ -529,6 +531,9 @@ export const DEFAULT_PROGRAMS = [
       description: fromPlainText(cat.overview),
       shortDescription: focus?.description || cat.tagline,
       benefits: null,
+      beneficiaries: firstMetric
+        ? `${firstMetric.value} ${firstMetric.label}`
+        : '',
       image: cat.image,
       imageAlt: cat.imageAlt,
       objectives: [...cat.objectives],
@@ -558,6 +563,7 @@ export const DEFAULT_PROGRAMS = [
       description: fromPlainText(init.description),
       shortDescription: init.description,
       benefits: init.stat ? fromPlainText(init.stat) : null,
+      beneficiaries: init.stat || '',
       stat: init.stat || '',
       image: init.image || '',
       imageAlt: init.imageAlt || init.title,

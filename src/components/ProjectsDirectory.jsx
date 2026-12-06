@@ -5,54 +5,68 @@ import Link from 'next/link';
 import SmartImage from '@/components/SmartImage';
 import RichText from '@/components/RichText';
 import EmptyState from '@/components/EmptyState';
-import { CARE_PATHWAYS, getPathwayInfo } from '@/lib/projects';
+import { usePrograms } from '@/components/SiteConfigProvider';
+import { matchesProgram, resolveProgram } from '@/lib/programs';
 
-export default function ProjectsDirectory({ projects = [] }) {
-  const [selectedPathway, setSelectedPathway] = useState('all');
+export default function ProjectsDirectory({ projects = [], programs: passedPrograms = null }) {
+  const contextPrograms = usePrograms();
+  const livePrograms = useMemo(() => {
+    const src =
+      Array.isArray(passedPrograms) && passedPrograms.length > 0
+        ? passedPrograms
+        : contextPrograms;
+    return src.filter((p) => p.category !== 'welfare_of_needy');
+  }, [passedPrograms, contextPrograms]);
 
-  const pathwayCounts = useMemo(() => {
+  const [selectedProgramId, setSelectedProgramId] = useState('all');
+
+  const programCounts = useMemo(() => {
     const map = { all: projects.length };
-    CARE_PATHWAYS.forEach((pw) => {
-      map[pw.id] = projects.filter((p) => p.pathway === pw.id).length;
+    livePrograms.forEach((prog) => {
+      map[prog.id] = projects.filter((p) => matchesProgram(p, prog)).length;
     });
     return map;
-  }, [projects]);
+  }, [projects, livePrograms]);
 
   const filteredProjects = useMemo(() => {
-    if (selectedPathway === 'all') return projects;
-    return projects.filter((p) => p.pathway === selectedPathway);
-  }, [projects, selectedPathway]);
+    if (selectedProgramId === 'all') return projects;
+    const targetProg = livePrograms.find(
+      (p) => p.id === selectedProgramId || p.slug === selectedProgramId
+    );
+    if (!targetProg) return projects;
+    return projects.filter((p) => matchesProgram(p, targetProg));
+  }, [projects, selectedProgramId, livePrograms]);
 
   return (
     <div className="space-y-10">
-      {/* Care Pathway Filter Bar */}
+      {/* Dynamic Program / Care Pathway Filter Bar */}
       <div className="flex flex-wrap items-center gap-2.5 border-b border-gray-200 pb-6">
         <button
           type="button"
-          onClick={() => setSelectedPathway('all')}
+          onClick={() => setSelectedProgramId('all')}
           className={`px-4 py-2 rounded-full text-sm font-bold transition cursor-pointer tabular-nums ${
-            selectedPathway === 'all'
+            selectedProgramId === 'all'
               ? 'bg-brand-blue text-white shadow-sm'
               : 'bg-white text-gray-700 border border-gray-200 hover:border-brand-blue hover:text-brand-blue'
           }`}
         >
-          All Pathways ({pathwayCounts.all})
+          All Programs ({programCounts.all})
         </button>
 
-        {CARE_PATHWAYS.map((pw) => {
-          const isActive = selectedPathway === pw.id;
+        {livePrograms.map((prog) => {
+          const isActive = selectedProgramId === prog.id;
           return (
             <button
-              key={pw.id}
+              key={prog.id}
               type="button"
-              onClick={() => setSelectedPathway(pw.id)}
+              onClick={() => setSelectedProgramId(prog.id)}
               className={`px-4 py-2 rounded-full text-sm font-bold transition cursor-pointer tabular-nums ${
                 isActive
                   ? 'bg-brand-blue text-white shadow-sm'
                   : 'bg-white text-gray-700 border border-gray-200 hover:border-brand-blue hover:text-brand-blue'
               }`}
             >
-              {pw.shortLabel} ({pathwayCounts[pw.id] || 0})
+              {prog.shortTitle || prog.title} ({programCounts[prog.id] || 0})
             </button>
           );
         })}
@@ -63,17 +77,17 @@ export default function ProjectsDirectory({ projects = [] }) {
         <div className="space-y-4">
           <EmptyState
             icon="fa-solid fa-diagram-project"
-            title="No projects listed for this pathway yet"
-            message="Explore our other care pathways or learn more about how Helping Hearts serves homeless individuals across Tamil Nadu."
+            title="No projects listed for this program yet"
+            message="Explore our other programmes or learn more about how Helping Hearts serves individuals in need across Tamil Nadu."
           />
-          {selectedPathway !== 'all' && (
+          {selectedProgramId !== 'all' && (
             <div className="text-center">
               <button
                 type="button"
-                onClick={() => setSelectedPathway('all')}
+                onClick={() => setSelectedProgramId('all')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand-blue text-white text-sm font-bold hover:bg-brand-red transition cursor-pointer"
               >
-                Show All Pathways
+                Show All Programs
               </button>
             </div>
           )}
@@ -81,7 +95,7 @@ export default function ProjectsDirectory({ projects = [] }) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredProjects.map((project) => {
-            const pwInfo = getPathwayInfo(project.pathway);
+            const linkedProgram = resolveProgram(livePrograms, project);
             const detailHref = `/projects/${project.id}`;
 
             return (
@@ -119,9 +133,9 @@ export default function ProjectsDirectory({ projects = [] }) {
 
                 <div className="p-7 flex-1 flex flex-col justify-between">
                   <div>
-                    {pwInfo && (
+                    {linkedProgram && (
                       <p className="text-xs font-bold uppercase tracking-wider text-brand-blue mb-2">
-                        {pwInfo.label}
+                        {linkedProgram.title}
                       </p>
                     )}
 
@@ -150,12 +164,12 @@ export default function ProjectsDirectory({ projects = [] }) {
                       <i className="fa-solid fa-arrow-right text-xs pt-[2px] transition-transform group-hover/link:translate-x-1 shrink-0"></i>
                     </Link>
 
-                    {pwInfo && (
+                    {linkedProgram && (
                       <Link
-                        href={pwInfo.href}
+                        href={`/programs/${linkedProgram.slug}`}
                         className="text-xs font-semibold text-gray-400 hover:text-brand-blue transition"
                       >
-                        Pathway
+                        Program
                       </Link>
                     )}
                   </div>

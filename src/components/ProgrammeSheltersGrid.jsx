@@ -3,19 +3,28 @@ import EmptyState from './EmptyState';
 import SmartImage from './SmartImage';
 import { ScrollStagger, ScrollStaggerItem } from './animations/ScrollStagger';
 import ShelterCategoryBadge from './ShelterCategoryBadge';
-import { getCategoryBadgeStyle } from '@/lib/shelterCategories';
+import { getProgramToneStyle } from '@/lib/programs';
 
 /**
- * Renders the filtered grid of shelters operating under a specific programme category,
+ * Renders the filtered grid of shelters operating under a specific programme,
  * located directly beneath the "Operating Facilities & Model Centres" heading.
- *
- * @param {object} props
- * @param {import('@/lib/types').Shelter[]} props.shelters
- * @param {string} [props.categoryTitle]
- * @param {string} props.categoryId
  */
-export default function ProgrammeSheltersGrid({ shelters = [], categoryTitle, categoryId }) {
-  const badgeStyle = getCategoryBadgeStyle(categoryId);
+export default function ProgrammeSheltersGrid({
+  shelters = [],
+  categoryTitle,
+  categoryId,
+  program = null,
+}) {
+  const toneStyle = getProgramToneStyle(
+    program?.tone ||
+      (categoryId === 'mid-term'
+        ? 'amber'
+        : categoryId === 'livelihood'
+        ? 'emerald'
+        : categoryId === 'emergency-care'
+        ? 'red'
+        : 'blue')
+  );
 
   return (
     <div className="space-y-8">
@@ -23,11 +32,11 @@ export default function ProgrammeSheltersGrid({ shelters = [], categoryTitle, ca
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200/80 pb-6">
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
-            <span className={`w-2 h-2 rounded-full ${badgeStyle.dot}`}></span>
+            <span className={`w-2 h-2 rounded-full ${toneStyle.dot}`}></span>
             Active Facilities
           </div>
           <h2 className="font-heading text-2xl md:text-3xl font-black text-gray-900">
-            Operating Facilities & Model Centres
+            Operating Facilities &amp; Model Centres
           </h2>
         </div>
 
@@ -50,7 +59,7 @@ export default function ProgrammeSheltersGrid({ shelters = [], categoryTitle, ca
         <div className="bg-white rounded-[2rem] border border-gray-100 p-8">
           <EmptyState
             icon="fa-solid fa-house-chimney-medical"
-            title="No shelters currently listed under this category"
+            title="No shelters currently listed under this program"
             message={`Our team is continually expanding our network of care facilities. Check back soon or browse all existing shelters across Coimbatore.`}
             actionLabel="View All Shelters"
             actionHref="/shelters"
@@ -72,8 +81,12 @@ export default function ProgrammeSheltersGrid({ shelters = [], categoryTitle, ca
                   className="relative h-56 w-full block overflow-hidden bg-gray-100"
                   aria-label={`View ${shelter.name}`}
                 >
-                  {/* Floating Category Badge directly on top of the shelter image */}
-                  <ShelterCategoryBadge category={shelter.category || categoryId} />
+                  {/* Floating Program Badge directly on top of the shelter image */}
+                  <ShelterCategoryBadge
+                    program={program}
+                    programId={shelter.programId || shelter.pathway || shelter.category || categoryId}
+                    category={shelter.category || categoryId}
+                  />
 
                   {shelter.image ? (
                     <SmartImage

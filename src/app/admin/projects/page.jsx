@@ -4,66 +4,82 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import {
-  CARE_PATHWAYS,
-  deleteProject,
-  getCategoryLabel,
-  getPathwayInfo,
-  getProjects,
-} from '@/lib/projects';
+import { deleteProject, getProjects } from '@/lib/projects';
 import { getEvents } from '@/lib/events';
 import { getShelters } from '@/lib/shelters';
+import {
+  formatCategoryLabel,
+  getDefaultProgramsNormalized,
+  getProgramCategories,
+  getProgramsClient,
+  matchesProgram,
+  resolveProgram,
+} from '@/lib/programs';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import ProjectWizardModal from '@/components/admin/ProjectWizardModal';
 
-function normalizeUnifiedItems(projects, events, shelters) {
-  const projectRows = projects.map((p) => ({
-    uid: `project-${p.id}`,
-    id: p.id,
-    itemType: 'project',
-    title: p.titleText || 'Untitled project',
-    subtitle: p.descriptionText || '',
-    mainCategory: p.category || 'welfare_of_homeless',
-    pathway: p.pathway || null,
-    image: p.image || null,
-    imageCount: p.images?.length || (p.image ? 1 : 0),
-    publicHref:
-      p.category === 'welfare_of_needy'
-        ? '/programs#welfare-of-needy'
-        : `/projects/${p.id}`,
-    sortKey: p.sortKey || 0,
-    raw: p,
-  }));
+function normalizeUnifiedItems(projects, events, shelters, programs) {
+  const projectRows = projects.map((p) => {
+    const linkedProgram = resolveProgram(programs, p);
+    return {
+      uid: `project-${p.id}`,
+      id: p.id,
+      itemType: 'project',
+      title: p.titleText || 'Untitled project',
+      subtitle: p.descriptionText || '',
+      mainCategory: linkedProgram?.category || p.category || 'welfare_of_homeless',
+      pathway: linkedProgram?.slug || p.pathway || null,
+      programId: linkedProgram?.id || p.programId || p.pathway || null,
+      image: p.image || null,
+      imageCount: p.images?.length || (p.image ? 1 : 0),
+      publicHref:
+        (linkedProgram?.category || p.category) === 'welfare_of_needy'
+          ? '/programs#welfare-of-needy'
+          : `/projects/${p.id}`,
+      sortKey: p.sortKey || 0,
+      raw: p,
+    };
+  });
 
-  const eventRows = events.map((ev) => ({
-    uid: `event-${ev.id}`,
-    id: ev.id,
-    itemType: 'event',
-    title: ev.title || 'Untitled event',
-    subtitle: [ev.dateLabel, ev.location].filter(Boolean).join(' · '),
-    mainCategory: ev.category || 'welfare_of_homeless',
-    pathway: ev.pathway || null,
-    image: ev.image || null,
-    imageCount: ev.images?.length || 0,
-    publicHref: `/events/${ev.id}`,
-    sortKey: ev.sortKey || 0,
-    raw: ev,
-  }));
+  const eventRows = events.map((ev) => {
+    const linkedProgram = resolveProgram(programs, ev);
+    return {
+      uid: `event-${ev.id}`,
+      id: ev.id,
+      itemType: 'event',
+      title: ev.title || 'Untitled event',
+      subtitle: [ev.dateLabel, ev.location].filter(Boolean).join(' · '),
+      mainCategory: linkedProgram?.category || ev.category || 'welfare_of_homeless',
+      pathway: linkedProgram?.slug || ev.pathway || null,
+      programId: linkedProgram?.id || ev.programId || ev.pathway || null,
+      image: ev.image || null,
+      imageCount: ev.images?.length || 0,
+      publicHref: `/events/${ev.id}`,
+      sortKey: ev.sortKey || 0,
+      raw: ev,
+    };
+  });
 
-  const shelterRows = shelters.map((sh) => ({
-    uid: `shelter-${sh.id}`,
-    id: sh.id,
-    itemType: 'shelter',
-    title: sh.name || 'Our Shelter',
-    subtitle: sh.address || '',
-    mainCategory: sh.mainCategory || 'welfare_of_homeless',
-    pathway: sh.pathway || sh.category || 'long-term',
-    image: sh.image || null,
-    imageCount: sh.images?.length || 0,
-    publicHref: `/shelters/${sh.id}`,
-    sortKey: sh.sortKey || 0,
-    raw: sh,
-  }));
+  const shelterRows = shelters.map((sh) => {
+    const linkedProgram = resolveProgram(programs, sh);
+    return {
+      uid: `shelter-${sh.id}`,
+      id: sh.id,
+      itemType: 'shelter',
+      title: sh.name || 'Our Shelter',
+      subtitle: sh.address || '',
+      mainCategory:
+        linkedProgram?.category || sh.mainCategory || 'welfare_of_homeless',
+      pathway: linkedProgram?.slug || sh.pathway || sh.category || 'long-term',
+      programId:
+        linkedProgram?.id || sh.programId || sh.pathway || sh.category || 'long-term',
+      image: sh.image || null,
+      imageCount: sh.images?.length || 0,
+      publicHref: `/shelters/${sh.id}`,
+      sortKey: sh.sortKey || 0,
+      raw: sh,
+    };
+  });
 
   return [...projectRows, ...eventRows, ...shelterRows].sort(
     (a, b) => b.sortKey - a.sortKey
@@ -89,6 +105,7 @@ const TYPE_STYLES = {
 };
 
 export default function AdminManageProjectsPage() {
+  const [programs, setPrograms] = useState(() => getDefaultProgramsNormalized());
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -96,7 +113,7 @@ export default function AdminManageProjectsPage() {
   // Filters
   const [typeFilter, setTypeFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [pathwayFilter, setPathwayFilter] = useState('all');
+  const [programFilter, setProgramFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Modal state
@@ -111,20 +128,27 @@ export default function AdminManageProjectsPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchAll = useCallback(async () => {
-    const [projects, events, shelters] = await Promise.all([
+    const [livePrograms, projects, events, shelters] = await Promise.all([
+      getProgramsClient(),
       getProjects(),
       getEvents(),
       getShelters(),
     ]);
-    return normalizeUnifiedItems(projects, events, shelters);
+    return {
+      livePrograms,
+      unified: normalizeUnifiedItems(projects, events, shelters, livePrograms),
+    };
   }, []);
 
   useEffect(() => {
     let isActive = true;
 
     fetchAll()
-      .then((unified) => {
-        if (isActive) setItems(unified);
+      .then(({ livePrograms, unified }) => {
+        if (isActive) {
+          setPrograms(livePrograms);
+          setItems(unified);
+        }
       })
       .catch((err) => {
         console.error('Error loading unified projects view:', err);
@@ -143,7 +167,9 @@ export default function AdminManageProjectsPage() {
 
   const refresh = async () => {
     try {
-      setItems(await fetchAll());
+      const { livePrograms, unified } = await fetchAll();
+      setPrograms(livePrograms);
+      setItems(unified);
       setError(null);
     } catch (err) {
       console.error('Refresh failed:', err);
@@ -198,6 +224,13 @@ export default function AdminManageProjectsPage() {
     }
   };
 
+  const categories = useMemo(() => getProgramCategories(programs), [programs]);
+
+  const filterablePrograms = useMemo(() => {
+    if (categoryFilter === 'all') return programs;
+    return programs.filter((p) => p.category === categoryFilter);
+  }, [programs, categoryFilter]);
+
   const counts = useMemo(() => {
     return {
       all: items.length,
@@ -209,22 +242,34 @@ export default function AdminManageProjectsPage() {
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
+    const selectedProgramObj =
+      programFilter === 'all'
+        ? null
+        : programs.find((p) => p.id === programFilter || p.slug === programFilter);
+
     return items.filter((item) => {
       if (typeFilter !== 'all' && item.itemType !== typeFilter) return false;
       if (categoryFilter !== 'all' && item.mainCategory !== categoryFilter) {
         return false;
       }
-      if (pathwayFilter !== 'all' && item.pathway !== pathwayFilter) {
-        return false;
+      if (programFilter !== 'all') {
+        if (selectedProgramObj) {
+          if (!matchesProgram(item, selectedProgramObj)) return false;
+        } else if (
+          item.programId !== programFilter &&
+          item.pathway !== programFilter
+        ) {
+          return false;
+        }
       }
       if (q) {
-        const pathwayLabel = getPathwayInfo(item.pathway)?.label || '';
-        const catLabel = getCategoryLabel(item.mainCategory);
+        const linkedProg = resolveProgram(programs, item);
+        const catLabel = formatCategoryLabel(item.mainCategory, programs);
         const haystack = [
           item.title,
           item.subtitle,
           item.itemType,
-          pathwayLabel,
+          linkedProg?.title || '',
           catLabel,
         ]
           .join(' ')
@@ -233,12 +278,12 @@ export default function AdminManageProjectsPage() {
       }
       return true;
     });
-  }, [items, typeFilter, categoryFilter, pathwayFilter, searchQuery]);
+  }, [items, typeFilter, categoryFilter, programFilter, searchQuery, programs]);
 
   const hasActiveFilters =
     typeFilter !== 'all' ||
     categoryFilter !== 'all' ||
-    pathwayFilter !== 'all' ||
+    programFilter !== 'all' ||
     searchQuery.trim() !== '';
 
   return (
@@ -248,7 +293,7 @@ export default function AdminManageProjectsPage() {
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Manage Projects</h2>
           <p className="text-sm text-gray-500 mt-1">
-            Unified workspace for Projects, Events, and Shelters across Homeless Welfare and Needy Welfare programmes.
+            Unified workspace for Projects, Events, and Shelters dynamically linked to your live Website CMS programs.
           </p>
         </div>
 
@@ -338,7 +383,7 @@ export default function AdminManageProjectsPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search title, pathway, location..."
+              placeholder="Search title, program, location..."
               className="w-full pl-8 pr-8 py-2 rounded-lg border border-gray-200 text-xs focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             />
             {searchQuery && (
@@ -354,37 +399,35 @@ export default function AdminManageProjectsPage() {
           </div>
         </div>
 
-        {/* Secondary Dropdown Filters */}
+        {/* Dynamic Secondary Dropdown Filters */}
         <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-gray-100">
           <select
             value={categoryFilter}
             onChange={(e) => {
               setCategoryFilter(e.target.value);
-              if (e.target.value === 'welfare_of_needy') {
-                setPathwayFilter('all');
-              }
+              setProgramFilter('all');
             }}
-            aria-label="Filter by Main Category"
+            aria-label="Filter by Program Category"
             className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 bg-white focus:outline-hidden focus:border-blue-500"
           >
-            <option value="all">All Categories</option>
-            <option value="welfare_of_homeless">
-              Welfare of Homeless People
-            </option>
-            <option value="welfare_of_needy">Welfare of Needy People</option>
+            <option value="all">All Categories ({categories.length})</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.label}
+              </option>
+            ))}
           </select>
 
           <select
-            value={pathwayFilter}
-            onChange={(e) => setPathwayFilter(e.target.value)}
-            disabled={categoryFilter === 'welfare_of_needy'}
-            aria-label="Filter by Care Pathway"
-            className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 bg-white focus:outline-hidden focus:border-blue-500 disabled:opacity-50"
+            value={programFilter}
+            onChange={(e) => setProgramFilter(e.target.value)}
+            aria-label="Filter by Linked Program"
+            className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 bg-white focus:outline-hidden focus:border-blue-500 max-w-xs"
           >
-            <option value="all">All Care Pathways</option>
-            {CARE_PATHWAYS.map((pw) => (
-              <option key={pw.id} value={pw.id}>
-                {pw.label}
+            <option value="all">All Programs / Pathways</option>
+            {filterablePrograms.map((prog) => (
+              <option key={prog.id} value={prog.id}>
+                {prog.title}
               </option>
             ))}
           </select>
@@ -395,7 +438,7 @@ export default function AdminManageProjectsPage() {
               onClick={() => {
                 setTypeFilter('all');
                 setCategoryFilter('all');
-                setPathwayFilter('all');
+                setProgramFilter('all');
                 setSearchQuery('');
               }}
               className="text-xs font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
@@ -417,7 +460,7 @@ export default function AdminManageProjectsPage() {
             <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
               <th className="px-5 py-3.5">Title / Name</th>
               <th className="px-5 py-3.5">Type</th>
-              <th className="px-5 py-3.5">Category & Pathway</th>
+              <th className="px-5 py-3.5">Category &amp; Linked Program</th>
               <th className="px-5 py-3.5">Media</th>
               <th className="px-5 py-3.5 text-right">Actions</th>
             </tr>
@@ -446,7 +489,11 @@ export default function AdminManageProjectsPage() {
             ) : (
               filteredItems.map((item) => {
                 const typeStyle = TYPE_STYLES[item.itemType] || TYPE_STYLES.project;
-                const pwInfo = getPathwayInfo(item.pathway);
+                const linkedProgram = resolveProgram(programs, item);
+                const categoryLabel = formatCategoryLabel(
+                  linkedProgram?.category || item.mainCategory,
+                  programs
+                );
 
                 return (
                   <tr key={item.uid} className="hover:bg-gray-50/80 transition">
@@ -488,14 +535,14 @@ export default function AdminManageProjectsPage() {
                       </span>
                     </td>
 
-                    {/* Main Category & Pathway */}
+                    {/* Dynamic Category & Linked Program */}
                     <td className="px-5 py-3.5">
                       <p className="text-xs font-semibold text-gray-800">
-                        {getCategoryLabel(item.mainCategory)}
+                        {categoryLabel}
                       </p>
-                      {pwInfo ? (
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {pwInfo.label}
+                      {linkedProgram ? (
+                        <p className="text-xs text-blue-700 font-medium mt-0.5">
+                          {linkedProgram.title}
                         </p>
                       ) : item.mainCategory === 'welfare_of_needy' ? (
                         <p className="text-xs text-gray-400 mt-0.5">
@@ -503,7 +550,7 @@ export default function AdminManageProjectsPage() {
                         </p>
                       ) : (
                         <p className="text-xs text-gray-400 mt-0.5 italic">
-                          No pathway assigned
+                          No program assigned
                         </p>
                       )}
                     </td>
@@ -555,6 +602,7 @@ export default function AdminManageProjectsPage() {
       {wizardState.open && (
         <ProjectWizardModal
           key={wizardState.nonce}
+          programs={programs}
           editingItem={wizardState.editingItem}
           onClose={closeWizard}
           onSaved={refresh}

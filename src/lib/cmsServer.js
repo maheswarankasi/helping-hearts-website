@@ -4,9 +4,13 @@ import { db, isFirebaseConfigured } from './firebase';
 import {
   CMS_DEFAULTS,
   CMS_TAGS,
-  DEFAULT_PROGRAMS,
   mergeCmsData,
 } from './cmsDefaults';
+import {
+  getDefaultProgramsNormalized,
+  normalizeProgram,
+  sortPrograms,
+} from './programs';
 
 /**
  * Recursively strips Firestore Timestamp objects so data is 100% JSON-serialisable
@@ -41,28 +45,20 @@ async function fetchSiteContentDocUncached(docId) {
 }
 
 async function fetchProgramsUncached() {
-  if (!isFirebaseConfigured) return DEFAULT_PROGRAMS;
+  if (!isFirebaseConfigured) return getDefaultProgramsNormalized();
 
   try {
     const snap = await getDocs(collection(db, 'programs'));
-    if (snap.empty) return DEFAULT_PROGRAMS;
+    if (snap.empty) return getDefaultProgramsNormalized();
 
-    const list = snap.docs.map((d) => ({
-      id: d.id,
-      ...stripTimestamps(d.data()),
-    }));
+    const list = snap.docs.map((d) =>
+      normalizeProgram(d.id, stripTimestamps(d.data()))
+    );
 
-    list.sort((a, b) => {
-      if (a.category !== b.category) {
-        return a.category === 'welfare_of_homeless' ? -1 : 1;
-      }
-      return (Number(a.order) || 99) - (Number(b.order) || 99);
-    });
-
-    return list;
+    return sortPrograms(list);
   } catch (err) {
     console.warn('[CMS] Falling back to default programs:', err.message);
-    return DEFAULT_PROGRAMS;
+    return getDefaultProgramsNormalized();
   }
 }
 

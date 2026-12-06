@@ -42,8 +42,12 @@ function toEvent(id, data) {
     // Kept as a number so we can sort without re-parsing.
     sortKey: eventDate ? eventDate.getTime() : 0,
     eventDate: data.eventDate || null,
-    category: optionalText(data.category) ?? 'welfare_of_homeless',
+    category: optionalText(data.category)?.toLowerCase()?.trim() ?? 'welfare_of_homeless',
     pathway: optionalText(data.pathway)?.toLowerCase()?.trim() ?? null,
+    programId:
+      optionalText(data.programId)?.trim() ??
+      optionalText(data.pathway)?.toLowerCase()?.trim() ??
+      null,
   };
 }
 
@@ -53,7 +57,7 @@ function toEvent(id, data) {
  * Sorting happens in memory rather than with `orderBy` so that documents
  * missing an `eventDate` still come back instead of being silently dropped.
  */
-export async function getEvents({ limit } = {}) {
+export async function getEvents({ category, pathway, programId, limit } = {}) {
   if (!isFirebaseConfigured) return [];
 
   let list = [];
@@ -68,6 +72,20 @@ export async function getEvents({ limit } = {}) {
       error?.message || error
     );
     return [];
+  }
+
+  if (category) {
+    const targetCat = String(category).toLowerCase().trim();
+    list = list.filter((ev) => ev.category === targetCat);
+  }
+
+  if (programId || pathway) {
+    const target = String(programId || pathway).toLowerCase().trim();
+    list = list.filter(
+      (ev) =>
+        String(ev.programId || '').toLowerCase().trim() === target ||
+        String(ev.pathway || '').toLowerCase().trim() === target
+    );
   }
 
   return limit ? list.slice(0, limit) : list;
