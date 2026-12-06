@@ -12,6 +12,9 @@ export const metadata = {
     'Help us rescue homeless people from the streets, run our shelters, and take healthcare to families across Coimbatore. Donate directly by scanning our UPI QR code.',
 };
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 const steps = [
   {
     number: '01',

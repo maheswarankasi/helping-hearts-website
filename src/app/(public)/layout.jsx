@@ -5,6 +5,9 @@ import ContentProtection from '@/components/ContentProtection';
 import { SiteConfigProvider } from '@/components/SiteConfigProvider';
 import { getCmsPrograms, getGlobalContent } from '@/lib/cmsServer';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export default async function PublicLayout({ children }) {
   const [globalConfig, programs] = await Promise.all([
     getGlobalContent(),
@@ -19,7 +22,7 @@ export default async function PublicLayout({ children }) {
 
         <main className="grow">{children}</main>
 
-        <Footer config={globalConfig} programs={programs} />
+        <Footer config={globalConfig} />
         <BackToTop />
       </div>
     </SiteConfigProvider>

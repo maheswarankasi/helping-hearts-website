@@ -20,14 +20,13 @@ import {
 
 import {
   getDefaultProgramsNormalized,
-  invalidateProgramsClientCache,
   normalizeProgram,
   sortPrograms,
 } from './programs';
 
 /**
  * Triggers on-demand Next.js cache revalidation after any CMS mutation
- * so public pages reflect changes immediately while preserving Spark free-tier reads.
+ * so public pages reflect changes immediately.
  */
 export async function triggerCmsRevalidate(tags = [], paths = []) {
   try {
@@ -83,7 +82,7 @@ export async function loadAllCmsDocsClient() {
 
 /**
  * Saves a single page/scope document into `site_content/{docId}` and triggers
- * instant on-demand revalidation for the matching cache tag.
+ * instant on-demand revalidation.
  */
 export async function saveCmsDocClient(docId, payload) {
   if (!isFirebaseConfigured) {
@@ -109,7 +108,7 @@ export async function saveCmsDocClient(docId, payload) {
 /**
  * Loads all documents from the `programs` collection.
  * Returns `{ programs, isSeeded }`: if Firestore has 0 program docs, returns
- * normalized `DEFAULT_PROGRAMS` with `isSeeded: false` so the admin can inspect & seed them.
+ * normalized `DEFAULT_PROGRAMS` with `isSeeded: false`.
  */
 export async function loadCmsProgramsClient() {
   if (!isFirebaseConfigured) {
@@ -136,66 +135,102 @@ export async function loadCmsProgramsClient() {
 }
 
 /**
+ * Generates a unique kebab-case slug that does not collide with existing IDs or slugs.
+ */
+function ensureUniqueSlug(baseSlug, takenKeys) {
+  let candidate = baseSlug || `program-${Date.now()}`;
+  if (!takenKeys.has(candidate)) return candidate;
+  let suffix = 2;
+  while (takenKeys.has(`${candidate}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${candidate}-${suffix}`;
+}
+
+/**
  * Creates or updates a program record in `programs/{id}` and revalidates.
- * If the `programs` collection is currently empty (unseeded), automatically seeds
- * all built-in default programs in the same atomic batch so none of them vanish.
+ * - Auto-generates a unique kebab-case slug for new programs.
+ * - Saves `createdAt` for newly created programs and `updatedAt` on all writes.
+ * - If the `programs` collection is currently empty (unseeded), atomically seeds
+ *   built-in default programs in the same batch so none of them vanish.
  */
 export async function saveCmsProgramClient(program) {
   if (!isFirebaseConfigured) {
     throw new Error('Firebase is not configured.');
   }
 
-  const slug = slugifyProgram(program.slug || program.title) || `program-${Date.now()}`;
-  const id = program.id || slug;
+  const existingSnap = await getDocs(collection(db, 'programs'));
+  const isNew = !program.id;
+
+  const baseSlug =
+    slugifyProgram(program.slug || program.title) || `program-${Date.now()}`;
+
+  // Collect taken IDs and slugs (excluding the current document if editing)
+  const takenKeys = new Set();
+  if (existingSnap.empty) {
+    for (const defProg of DEFAULT_PROGRAMS) {
+      if (defProg.id !== program.id) {
+        takenKeys.add(String(defProg.id).toLowerCase());
+        if (defProg.slug) takenKeys.add(String(defProg.slug).toLowerCase());
+      }
+    }
+  } else {
+    for (const d of existingSnap.docs) {
+      if (d.id === program.id) continue;
+      takenKeys.add(String(d.id).toLowerCase());
+      const docSlug = d.data()?.slug;
+      if (docSlug) takenKeys.add(String(docSlug).toLowerCase());
+    }
+  }
+
+  const finalSlug = ensureUniqueSlug(baseSlug, takenKeys);
+  const finalId = isNew ? finalSlug : String(program.id).trim();
 
   const clean = normalizeProgram(
-    id,
+    finalId,
     JSON.parse(
       JSON.stringify({
         ...program,
-        id,
-        slug,
+        id: finalId,
+        slug: finalSlug,
         order: Number(program.order) || 1,
       })
     )
   );
 
-  const existingSnap = await getDocs(collection(db, 'programs'));
+  const firestoreDoc = {
+    ...clean,
+    updatedAt: serverTimestamp(),
+    ...(isNew ? { createdAt: serverTimestamp() } : {}),
+  };
 
   if (existingSnap.empty) {
     const batch = writeBatch(db);
     for (const defProg of DEFAULT_PROGRAMS) {
-      if (defProg.id === id) continue;
+      if (defProg.id === finalId) continue;
       batch.set(doc(db, 'programs', defProg.id), {
         ...JSON.parse(JSON.stringify(normalizeProgram(defProg.id, defProg))),
+        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     }
-    batch.set(doc(db, 'programs', id), {
-      ...clean,
-      updatedAt: serverTimestamp(),
-    });
+    batch.set(doc(db, 'programs', finalId), firestoreDoc);
     await batch.commit();
   } else {
-    await setDoc(
-      doc(db, 'programs', id),
-      {
-        ...clean,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    await setDoc(doc(db, 'programs', finalId), firestoreDoc, { merge: true });
   }
 
-  invalidateProgramsClientCache();
-  await triggerCmsRevalidate([CMS_TAGS.programs, CMS_TAGS.home]);
+  await triggerCmsRevalidate(
+    [CMS_TAGS.programs, CMS_TAGS.home],
+    ['/', '/programs', `/programs/${finalSlug}`]
+  );
   return clean;
 }
 
 /**
  * Deletes a program record from `programs/{id}` and revalidates.
  * If the `programs` collection is currently empty (unseeded), seeds the remaining
- * default programs minus `programId` so the deletion actually persists.
+ * default programs minus `programId` so the deletion persists immediately.
  */
 export async function deleteCmsProgramClient(programId) {
   if (!isFirebaseConfigured) {
@@ -209,6 +244,7 @@ export async function deleteCmsProgramClient(programId) {
       if (defProg.id === programId) continue;
       batch.set(doc(db, 'programs', defProg.id), {
         ...JSON.parse(JSON.stringify(normalizeProgram(defProg.id, defProg))),
+        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     }
@@ -217,8 +253,10 @@ export async function deleteCmsProgramClient(programId) {
     await deleteDoc(doc(db, 'programs', programId));
   }
 
-  invalidateProgramsClientCache();
-  await triggerCmsRevalidate([CMS_TAGS.programs, CMS_TAGS.home]);
+  await triggerCmsRevalidate(
+    [CMS_TAGS.programs, CMS_TAGS.home],
+    ['/', '/programs', `/programs/${programId}`]
+  );
 }
 
 /**
@@ -257,6 +295,7 @@ export async function seedDefaultCmsContent({ overwrite = false } = {}) {
       const ref = doc(db, 'programs', prog.id);
       batch.set(ref, {
         ...JSON.parse(JSON.stringify(normalizeProgram(prog.id, prog))),
+        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
       seededProgramsCount += 1;
@@ -267,7 +306,6 @@ export async function seedDefaultCmsContent({ overwrite = false } = {}) {
     await batch.commit();
   }
 
-  invalidateProgramsClientCache();
   await triggerCmsRevalidate(Object.values(CMS_TAGS));
 
   return { seededDocsCount, seededProgramsCount };

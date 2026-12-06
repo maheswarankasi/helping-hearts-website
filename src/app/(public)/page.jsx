@@ -16,6 +16,7 @@ import {
 } from '@/lib/cmsServer';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default async function HomePage() {
   const [events, shelters, home, impact, programs] = await Promise.all([

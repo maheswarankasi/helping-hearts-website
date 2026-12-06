@@ -152,7 +152,7 @@ export default function ProgramsManagerTab({
         category: finalCategory,
         categoryLabel: finalCategoryLabel,
         slug: computedSlug,
-        id: editing.id || computedSlug,
+        id: editing.id || '',
         shortTitle: editing.shortTitle || editing.title,
         shortDescription:
           editing.shortDescription?.trim() ||

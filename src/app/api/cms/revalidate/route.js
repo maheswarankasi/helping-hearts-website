@@ -18,8 +18,24 @@ export async function POST(request) {
       revalidateTag(tag, { expire: 0 });
     }
 
-    // Revalidate the public layout and key routes to clear any route-level cache
+    // Revalidate the public layout and all public routes to clear any route-level cache
     revalidatePath('/', 'layout');
+    const corePaths = [
+      '/',
+      '/programs',
+      '/our-story',
+      '/contact',
+      '/donate',
+      '/join-us',
+      '/projects',
+      '/events',
+      '/shelters',
+      '/privacy-policy',
+      '/terms',
+    ];
+    for (const p of corePaths) {
+      revalidatePath(p);
+    }
 
     if (Array.isArray(body?.paths)) {
       for (const p of body.paths) {

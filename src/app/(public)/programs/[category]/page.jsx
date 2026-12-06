@@ -18,6 +18,7 @@ import {
 } from '@/lib/programs';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 function buildProgrammeCategory(allPrograms, categoryId) {
   const cmsProgram = resolveProgram(allPrograms, categoryId);

@@ -1,20 +1,18 @@
-import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
+import { unstable_noStore as noStore } from 'next/cache';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './firebase';
-import {
-  CMS_DEFAULTS,
-  CMS_TAGS,
-  mergeCmsData,
-} from './cmsDefaults';
+import { CMS_DEFAULTS, mergeCmsData } from './cmsDefaults';
 import {
   getDefaultProgramsNormalized,
   normalizeProgram,
+  resolveProgram,
   sortPrograms,
 } from './programs';
 
 /**
  * Recursively strips Firestore Timestamp objects so data is 100% JSON-serialisable
- * for Next.js unstable_cache and Server -> Client component props.
+ * for Server -> Client component props.
  */
 function stripTimestamps(obj) {
   if (obj === null || obj === undefined) return obj;
@@ -29,7 +27,8 @@ function stripTimestamps(obj) {
   return out;
 }
 
-async function fetchSiteContentDocUncached(docId) {
+async function fetchSiteContentDocLive(docId) {
+  noStore();
   const defaults = CMS_DEFAULTS[docId];
   if (!isFirebaseConfigured) return defaults;
 
@@ -39,12 +38,16 @@ async function fetchSiteContentDocUncached(docId) {
     const raw = stripTimestamps(snap.data());
     return mergeCmsData(defaults, raw);
   } catch (err) {
-    console.warn(`[CMS] Falling back to defaults for site_content/${docId}:`, err.message);
+    console.warn(
+      `[CMS] Falling back to defaults for site_content/${docId}:`,
+      err?.message || err
+    );
     return defaults;
   }
 }
 
-async function fetchProgramsUncached() {
+async function fetchProgramsLive() {
+  noStore();
   if (!isFirebaseConfigured) return getDefaultProgramsNormalized();
 
   try {
@@ -57,66 +60,25 @@ async function fetchProgramsUncached() {
 
     return sortPrograms(list);
   } catch (err) {
-    console.warn('[CMS] Falling back to default programs:', err.message);
+    console.warn('[CMS] Falling back to default programs:', err?.message || err);
     return getDefaultProgramsNormalized();
   }
 }
 
 /**
- * Spark free-tier optimized cached getters.
- * Each page/scope document is cached with a dedicated tag and a 1-hour fallback TTL,
- * and purged instantaneously via `/api/cms/revalidate` whenever an admin saves.
+ * Request-scoped deduplicated live Firestore getters.
+ * React `cache()` ensures layout.jsx and page.jsx share a single Firestore read
+ * during the same HTTP request while never serving stale cross-request data.
  */
-export const getGlobalContent = unstable_cache(
-  async () => fetchSiteContentDocUncached('global'),
-  ['cms-site-content-global'],
-  { tags: [CMS_TAGS.global], revalidate: 3600 }
-);
-
-export const getHomeContent = unstable_cache(
-  async () => fetchSiteContentDocUncached('home'),
-  ['cms-site-content-home'],
-  { tags: [CMS_TAGS.home], revalidate: 3600 }
-);
-
-export const getImpactContent = unstable_cache(
-  async () => fetchSiteContentDocUncached('impact'),
-  ['cms-site-content-impact'],
-  { tags: [CMS_TAGS.impact], revalidate: 3600 }
-);
-
-export const getStoryContent = unstable_cache(
-  async () => fetchSiteContentDocUncached('story'),
-  ['cms-site-content-story'],
-  { tags: [CMS_TAGS.story], revalidate: 3600 }
-);
-
-export const getContactContent = unstable_cache(
-  async () => fetchSiteContentDocUncached('contact'),
-  ['cms-site-content-contact'],
-  { tags: [CMS_TAGS.contact], revalidate: 3600 }
-);
-
-export const getLegalContent = unstable_cache(
-  async () => fetchSiteContentDocUncached('legal'),
-  ['cms-site-content-legal'],
-  { tags: [CMS_TAGS.legal], revalidate: 3600 }
-);
-
-export const getCmsPrograms = unstable_cache(
-  async () => fetchProgramsUncached(),
-  ['cms-programs-all'],
-  { tags: [CMS_TAGS.programs], revalidate: 3600 }
-);
+export const getGlobalContent = cache(async () => fetchSiteContentDocLive('global'));
+export const getHomeContent = cache(async () => fetchSiteContentDocLive('home'));
+export const getImpactContent = cache(async () => fetchSiteContentDocLive('impact'));
+export const getStoryContent = cache(async () => fetchSiteContentDocLive('story'));
+export const getContactContent = cache(async () => fetchSiteContentDocLive('contact'));
+export const getLegalContent = cache(async () => fetchSiteContentDocLive('legal'));
+export const getCmsPrograms = cache(async () => fetchProgramsLive());
 
 export async function getCmsProgramBySlug(slug) {
-  const normalized = String(slug || '').toLowerCase().trim();
   const programs = await getCmsPrograms();
-  return (
-    programs.find(
-      (p) =>
-        String(p.slug || '').toLowerCase() === normalized ||
-        String(p.id || '').toLowerCase() === normalized
-    ) || null
-  );
+  return resolveProgram(programs, slug);
 }

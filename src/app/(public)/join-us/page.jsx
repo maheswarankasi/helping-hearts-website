@@ -3,7 +3,7 @@ import PageHeader from '@/components/PageHeader';
 import VolunteerForm from '@/components/VolunteerForm';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
-import { FOUNDED_YEAR, siteInfo } from '@/lib/siteContent';
+import { getGlobalContent } from '@/lib/cmsServer';
 
 export const metadata = {
   title: 'Join Us | Helping Hearts NGO',
@@ -11,26 +11,30 @@ export const metadata = {
     'Volunteer with Helping Hearts in Coimbatore — join street rescue drives, help at our shelters, support health camps, or lend your professional skills.',
 };
 
-const reasons = [
-  {
-    icon: 'fa-solid fa-users-rays',
-    title: 'Students Started This',
-    description:
-      `Helping Hearts was begun in ${FOUNDED_YEAR} by engineering students who decided life was more than academics. Young volunteers are still our greatest strength.`,
-  },
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+function buildReasons(foundedYear) {
+  return [
+    {
+      icon: 'fa-solid fa-users-rays',
+      title: 'Students Started This',
+      description: `Helping Hearts was begun in ${foundedYear} by engineering students who decided life was more than academics. Young volunteers are still our greatest strength.`,
+    },
   {
     icon: 'fa-solid fa-hand-holding-heart',
     title: 'Be There On the Ground',
     description:
       'Join a street rescue drive, help at a health camp, spend an afternoon with our residents. This is hands-on work, not paperwork.',
   },
-  {
-    icon: 'fa-solid fa-graduation-cap',
-    title: 'Share Any Skill',
-    description:
-      'Medical, photography, accounts, driving, cooking, social media — we extend our support to any cause, so almost any skill finds a use.',
-  },
-];
+    {
+      icon: 'fa-solid fa-graduation-cap',
+      title: 'Share Any Skill',
+      description:
+        'Medical, photography, accounts, driving, cooking, social media — we extend our support to any cause, so almost any skill finds a use.',
+    },
+  ];
+}
 
 const steps = [
   {
@@ -59,7 +63,12 @@ const steps = [
   },
 ];
 
-export default function JoinUsPage() {
+export default async function JoinUsPage() {
+  const siteInfo = await getGlobalContent();
+  const foundedYear = Number(siteInfo.foundedYear) || 2009;
+  const reasons = buildReasons(foundedYear);
+  const phoneClean = (siteInfo.phone || '').replace(/\s/g, '');
+
   return (
     <>
       <PageHeader
@@ -206,21 +215,25 @@ export default function JoinUsPage() {
                   Call us during office hours and ask anything — there is no
                   form to fill in before you do.
                 </p>
-                <a
-                  href={`tel:${siteInfo.phone.replace(/\s/g, '')}`}
-                  className="flex items-center gap-4 bg-brand-cream rounded-2xl px-5 py-4 hover:bg-brand-softblue transition-colors"
-                >
-                  <span className="w-10 h-10 rounded-full bg-brand-red text-white flex items-center justify-center shrink-0">
-                    <i className="fa-solid fa-phone"></i>
-                  </span>
-                  <span className="font-bold text-gray-800">
-                    {siteInfo.phone}
-                  </span>
-                </a>
-                <p className="text-xs text-gray-500 mt-4">
-                  <i className="fa-solid fa-clock text-brand-red mr-2"></i>
-                  {siteInfo.officeHours}
-                </p>
+                {siteInfo.phone && (
+                  <a
+                    href={`tel:${phoneClean}`}
+                    className="flex items-center gap-4 bg-brand-cream rounded-2xl px-5 py-4 hover:bg-brand-softblue transition-colors"
+                  >
+                    <span className="w-10 h-10 rounded-full bg-brand-red text-white flex items-center justify-center shrink-0">
+                      <i className="fa-solid fa-phone"></i>
+                    </span>
+                    <span className="font-bold text-gray-800">
+                      {siteInfo.phone}
+                    </span>
+                  </a>
+                )}
+                {siteInfo.officeHours && (
+                  <p className="text-xs text-gray-500 mt-4">
+                    <i className="fa-solid fa-clock text-brand-red mr-2"></i>
+                    {siteInfo.officeHours}
+                  </p>
+                )}
               </div>
 
               <div className="bg-red-50 rounded-[2.5rem] border border-red-100 p-8 md:p-10">

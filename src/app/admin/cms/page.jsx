@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   deleteCmsProgramClient,
   loadAllCmsDocsClient,
@@ -28,6 +29,7 @@ const TABS = [
 ];
 
 export default function AdminCmsPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState('global');
   const [loading, setLoading] = useState(true);
   const [savingTab, setSavingTab] = useState(null);
@@ -107,6 +109,7 @@ export default function AdminCmsPage() {
       ]);
       setExistingDocs((prev) => ({ ...prev, global: true, contact: true }));
       setDirtyTabs((prev) => ({ ...prev, global: false }));
+      router.refresh();
       showToast(
         'success',
         'Global settings, menus, and Contact page saved & published!'
@@ -124,6 +127,7 @@ export default function AdminCmsPage() {
       await saveCmsDocClient(docId, docs[docId]);
       setExistingDocs((prev) => ({ ...prev, [docId]: true }));
       setDirtyTabs((prev) => ({ ...prev, [docId]: false }));
+      router.refresh();
       showToast('success', `${label} saved & published live!`);
     } catch (err) {
       showToast('error', err?.message || `Could not save ${label}.`);
@@ -139,6 +143,7 @@ export default function AdminCmsPage() {
         await seedDefaultCmsContent({ overwrite: false });
       await fetchAll();
       setDirtyTabs({});
+      router.refresh();
       showToast(
         'success',
         `Initialized ${seededDocsCount} page document(s) and ${seededProgramsCount} program(s) in Firestore.`
@@ -160,6 +165,7 @@ export default function AdminCmsPage() {
       return sortPrograms(next);
     });
     setProgramsSeeded(true);
+    router.refresh();
     showToast('success', `"${saved.title}" saved & published live!`);
   };
 
@@ -168,6 +174,7 @@ export default function AdminCmsPage() {
       await deleteCmsProgramClient(programId);
       setPrograms((prev) => prev.filter((p) => p.id !== programId));
       setProgramsSeeded(true);
+      router.refresh();
       showToast('success', 'Program deleted from website.');
     } catch (err) {
       showToast('error', err?.message || 'Could not delete program.');

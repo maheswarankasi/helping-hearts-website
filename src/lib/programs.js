@@ -177,60 +177,23 @@ export function getDefaultProgramsNormalized() {
   );
 }
 
-let clientProgramsCache = null;
-let clientProgramsCacheTime = 0;
-let clientProgramsInFlight = null;
-const CLIENT_CACHE_TTL_MS = 30_000;
-
-/**
- * Clears the short-lived in-memory client programs cache after CMS mutations.
- */
-export function invalidateProgramsClientCache() {
-  clientProgramsCache = null;
-  clientProgramsCacheTime = 0;
-  clientProgramsInFlight = null;
-}
-
 /**
  * Client-side live fetcher for the `programs` collection.
- * Deduplicates concurrent requests and caches briefly to minimize Firestore Spark reads.
  * Always falls back safely to normalized DEFAULT_PROGRAMS if Firestore is empty or unconfigured.
  */
-export async function getProgramsClient({ force = false } = {}) {
+export async function getProgramsClient() {
   if (!isFirebaseConfigured) return getDefaultProgramsNormalized();
 
-  const now = Date.now();
-  if (
-    !force &&
-    clientProgramsCache &&
-    now - clientProgramsCacheTime < CLIENT_CACHE_TTL_MS
-  ) {
-    return clientProgramsCache;
+  try {
+    const snap = await getDocs(collection(db, 'programs'));
+    if (snap.empty) return getDefaultProgramsNormalized();
+
+    const list = snap.docs.map((d) => normalizeProgram(d.id, d.data()));
+    return sortPrograms(list);
+  } catch (err) {
+    console.warn('[Programs] Falling back to default programs:', err?.message || err);
+    return getDefaultProgramsNormalized();
   }
-
-  if (!force && clientProgramsInFlight) {
-    return clientProgramsInFlight;
-  }
-
-  clientProgramsInFlight = (async () => {
-    try {
-      const snap = await getDocs(collection(db, 'programs'));
-      const result = snap.empty
-        ? getDefaultProgramsNormalized()
-        : sortPrograms(snap.docs.map((d) => normalizeProgram(d.id, d.data())));
-
-      clientProgramsCache = result;
-      clientProgramsCacheTime = Date.now();
-      return result;
-    } catch (err) {
-      console.warn('[Programs] Falling back to default programs:', err?.message || err);
-      return getDefaultProgramsNormalized();
-    } finally {
-      clientProgramsInFlight = null;
-    }
-  })();
-
-  return clientProgramsInFlight;
 }
 
 /**
@@ -250,10 +213,8 @@ export function resolveProgram(programs = [], ref) {
   } else if (typeof ref === 'object') {
     if (ref.programId) candidates.push(ref.programId);
     if (ref.pathway) candidates.push(ref.pathway);
-    // Legacy shelter records stored the pathway slug inside `category` without programId/pathway
+    // Shelters historically stored pathway slug inside `category`
     if (
-      !ref.programId &&
-      !ref.pathway &&
       ref.category &&
       ref.category !== 'welfare_of_homeless' &&
       ref.category !== 'welfare_of_needy'
@@ -293,8 +254,6 @@ export function matchesProgram(item, program) {
 
   const itemRefs = [item.programId, item.pathway];
   if (
-    !item.programId &&
-    !item.pathway &&
     item.category &&
     item.category !== 'welfare_of_homeless' &&
     item.category !== 'welfare_of_needy'

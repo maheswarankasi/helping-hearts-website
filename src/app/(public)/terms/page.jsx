@@ -8,6 +8,9 @@ export const metadata = {
     'The terms that govern your use of the Helping Hearts website, donations, and volunteering with us.',
 };
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export default async function TermsPage() {
   const [legal, globalConfig] = await Promise.all([
     getLegalContent(),

@@ -10,6 +10,9 @@ export const metadata = {
     'Get in touch with Helping Hearts — visit us in Coimbatore, call, email, or send us a message through our contact form.',
 };
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 const toneStyles = {
   blue: 'bg-brand-softblue text-brand-blue group-hover:bg-brand-blue group-hover:text-white',
   red: 'bg-red-50 text-brand-red group-hover:bg-brand-red group-hover:text-white',

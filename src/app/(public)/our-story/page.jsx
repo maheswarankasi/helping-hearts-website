@@ -19,6 +19,9 @@ export const metadata = {
     'Helping Hearts began in 2009 as a group of engineering students in Coimbatore who wanted life to be about more than academics.',
 };
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export default async function OurStoryPage() {
   const [story, impact, home, globalConfig] = await Promise.all([
     getStoryContent(),

@@ -8,6 +8,9 @@ export const metadata = {
     'How Helping Hearts collects, uses, and protects the personal information of donors, volunteers, and website visitors.',
 };
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export default async function PrivacyPolicyPage() {
   const [legal, globalConfig] = await Promise.all([
     getLegalContent(),

@@ -65,8 +65,15 @@ export default function ProgrammeCategoryDetails({ category }) {
               )
             )}
 
+            {(category.beneficiaries || category.stat) && (
+              <p className="mt-5 text-sm font-bold text-brand-blue flex items-center gap-2">
+                <i className="fa-solid fa-chart-simple shrink-0"></i>
+                <span>{category.beneficiaries || category.stat}</span>
+              </p>
+            )}
+
             {hasBenefits && (
-              <div className="mt-5 text-sm font-bold text-brand-blue flex items-start gap-2">
+              <div className="mt-4 text-sm font-bold text-brand-blue flex items-start gap-2">
                 <i className="fa-solid fa-chart-simple mt-1 shrink-0"></i>
                 <RichText
                   value={category.benefits}
