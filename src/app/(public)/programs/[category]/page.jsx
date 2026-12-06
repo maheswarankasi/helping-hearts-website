@@ -84,13 +84,15 @@ export default async function ProgrammeCategoryPage({ params }) {
             />
           </div>
 
-          {/* Projects Filtered for this Care Pathway */}
-          <div id="projects-list" className="pt-10">
-            <PathwayProjectsSection
-              projects={matchingProjects}
-              pathwayLabel={category.title}
-            />
-          </div>
+          {/* Projects Filtered for this Care Pathway — only rendered when projects exist */}
+          {matchingProjects.length > 0 && (
+            <div id="projects-list" className="pt-10">
+              <PathwayProjectsSection
+                projects={matchingProjects}
+                pathwayLabel={category.title}
+              />
+            </div>
+          )}
 
           {/* Back to main overview */}
           <div className="mt-16 text-center">

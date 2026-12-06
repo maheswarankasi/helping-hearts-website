@@ -240,34 +240,31 @@ export default async function ProgramsPage() {
               );
             })}
           </div>
-          {/* Link to Homeless Welfare Field Projects */}
-          <ScrollReveal variant="fade-up" className="mt-14">
-            <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-7 md:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-brand-red mb-1.5">
-                  Field Initiatives Across Care Pathways
-                </p>
-                <h3 className="font-heading text-2xl font-black text-gray-900">
-                  Explore Our Homeless Welfare Projects
-                </h3>
-                <p className="text-gray-600 text-sm md:text-base mt-1.5 max-w-2xl">
-                  Browse active projects, recovery stories, and photo galleries mapped across all four care pathways.
-                </p>
+          {/* Link to Homeless Welfare Field Projects — only shown when projects exist */}
+          {homelessProjects.length > 0 && (
+            <ScrollReveal variant="fade-up" className="mt-14">
+              <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-7 md:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-brand-red mb-1.5">
+                    Field Initiatives Across Care Pathways
+                  </p>
+                  <h3 className="font-heading text-2xl font-black text-gray-900">
+                    Explore Our Homeless Welfare Projects
+                  </h3>
+                  <p className="text-gray-600 text-sm md:text-base mt-1.5 max-w-2xl">
+                    Browse active projects, recovery stories, and photo galleries mapped across all four care pathways.
+                  </p>
+                </div>
+                <Link
+                  href="/projects"
+                  className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-brand-blue text-white text-sm font-bold hover:bg-brand-red transition-all shadow-sm shrink-0"
+                >
+                  <span>View Projects ({homelessProjects.length})</span>
+                  <i className="fa-solid fa-arrow-right text-xs pt-[2px] transition-transform group-hover:translate-x-1 shrink-0"></i>
+                </Link>
               </div>
-              <Link
-                href="/projects"
-                className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-brand-blue text-white text-sm font-bold hover:bg-brand-red transition-all shadow-sm shrink-0"
-              >
-                <span>
-                  View Projects
-                  {homelessProjects.length > 0
-                    ? ` (${homelessProjects.length})`
-                    : ''}
-                </span>
-                <i className="fa-solid fa-arrow-right text-xs pt-[2px] transition-transform group-hover:translate-x-1 shrink-0"></i>
-              </Link>
-            </div>
-          </ScrollReveal>
+            </ScrollReveal>
+          )}
         </div>
       </section>
 

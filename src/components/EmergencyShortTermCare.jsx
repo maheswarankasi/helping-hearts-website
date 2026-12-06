@@ -366,11 +366,13 @@ export default function EmergencyShortTermCare({ projects = [] }) {
             </div>
           </section>
 
-          {/* Projects under Emergency Care & Short Term Care */}
-          <PathwayProjectsSection
-            projects={projects}
-            pathwayLabel="Emergency Care & Short Term Care"
-          />
+          {/* Projects under Emergency Care & Short Term Care — only rendered when projects exist */}
+          {projects.length > 0 && (
+            <PathwayProjectsSection
+              projects={projects}
+              pathwayLabel="Emergency Care & Short Term Care"
+            />
+          )}
 
           {/* Continuum of Care / Next Programme Navigation */}
           <section className="bg-gradient-to-r from-brand-blue to-blue-900 text-white rounded-[2.5rem] p-8 md:p-12 shadow-xl">
