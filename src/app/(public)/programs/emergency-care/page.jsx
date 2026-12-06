@@ -1,5 +1,6 @@
 import EmergencyShortTermCare from '@/components/EmergencyShortTermCare';
 import { getProjects } from '@/lib/projects';
+import { getCmsProgramBySlug, getHomeContent } from '@/lib/cmsServer';
 
 export const metadata = {
   title: 'Emergency Care & Short-Term Care | Helping Hearts NGO',
@@ -8,12 +9,22 @@ export const metadata = {
 };
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 export default async function EmergencyCarePage() {
-  const projects = await getProjects({
-    category: 'welfare_of_homeless',
-    pathway: 'emergency-care',
-  });
-  return <EmergencyShortTermCare projects={projects} />;
+  const [projects, cmsProgram, home] = await Promise.all([
+    getProjects({
+      category: 'welfare_of_homeless',
+      pathway: 'emergency-care',
+    }),
+    getCmsProgramBySlug('emergency-care'),
+    getHomeContent(),
+  ]);
+
+  return (
+    <EmergencyShortTermCare
+      program={cmsProgram}
+      projects={projects}
+      ctaData={home.volunteerCta}
+    />
+  );
 }

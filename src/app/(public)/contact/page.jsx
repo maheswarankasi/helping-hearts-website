@@ -2,7 +2,7 @@ import PageHeader from '@/components/PageHeader';
 import ContactForm from '@/components/ContactForm';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
-import { siteInfo } from '@/lib/siteContent';
+import { getContactContent, getGlobalContent } from '@/lib/cmsServer';
 
 export const metadata = {
   title: 'Contact Us | Helping Hearts NGO',
@@ -10,53 +10,65 @@ export const metadata = {
     'Get in touch with Helping Hearts — visit us in Coimbatore, call, email, or send us a message through our contact form.',
 };
 
-const contactCards = [
-  {
-    icon: 'fa-solid fa-location-dot',
-    label: 'Visit Us',
-    lines: siteInfo.address,
-    href: siteInfo.mapUrl || 'https://maps.app.goo.gl/829XT7dxZnk52BfMA',
-    external: true,
-    tone: 'blue',
-  },
-  {
-    icon: 'fa-solid fa-phone',
-    label: 'Call Us',
-    lines: [siteInfo.phone, siteInfo.officeHours],
-    href: `tel:${siteInfo.phone.replace(/\s+/g, '')}`,
-    external: false,
-    tone: 'red',
-  },
-  {
-    icon: 'fa-brands fa-whatsapp',
-    label: 'WhatsApp',
-    lines: [siteInfo.whatsappDisplay, 'Message us any time'],
-    href: `https://wa.me/91${siteInfo.whatsapp}`,
-    external: true,
-    tone: 'red',
-  },
-  {
-    icon: 'fa-solid fa-envelope',
-    label: 'Email Us',
-    lines: [siteInfo.email, 'We will reply as soon as possible'],
-    href: `mailto:${siteInfo.email}`,
-    external: false,
-    tone: 'blue',
-  },
-];
-
 const toneStyles = {
   blue: 'bg-brand-softblue text-brand-blue group-hover:bg-brand-blue group-hover:text-white',
   red: 'bg-red-50 text-brand-red group-hover:bg-brand-red group-hover:text-white',
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const [contact, siteInfo] = await Promise.all([
+    getContactContent(),
+    getGlobalContent(),
+  ]);
+
+  const addressLines = Array.isArray(siteInfo.address)
+    ? siteInfo.address
+    : [siteInfo.address || ''];
+  const phoneClean = (siteInfo.phone || '').replace(/\s+/g, '');
+  const whatsappClean = (siteInfo.whatsapp || '').replace(/\D/g, '');
+  const socials = Array.isArray(siteInfo.socials) ? siteInfo.socials : [];
+
+  const contactCards = [
+    {
+      icon: 'fa-solid fa-location-dot',
+      label: 'Visit Us',
+      lines: addressLines,
+      href: siteInfo.mapUrl || 'https://maps.app.goo.gl/829XT7dxZnk52BfMA',
+      external: true,
+      tone: 'blue',
+    },
+    {
+      icon: 'fa-solid fa-phone',
+      label: 'Call Us',
+      lines: [siteInfo.phone, siteInfo.officeHours].filter(Boolean),
+      href: `tel:${phoneClean}`,
+      external: false,
+      tone: 'red',
+    },
+    {
+      icon: 'fa-brands fa-whatsapp',
+      label: 'WhatsApp',
+      lines: [siteInfo.whatsappDisplay || siteInfo.whatsapp, 'Message us any time'].filter(Boolean),
+      href: `https://wa.me/91${whatsappClean}`,
+      external: true,
+      tone: 'red',
+    },
+    {
+      icon: 'fa-solid fa-envelope',
+      label: 'Email Us',
+      lines: [siteInfo.email, 'We will reply as soon as possible'].filter(Boolean),
+      href: `mailto:${siteInfo.email}`,
+      external: false,
+      tone: 'blue',
+    },
+  ];
+
   return (
     <>
       <PageHeader
-        eyebrow="We'd Love To Hear From You"
-        title="Contact Us"
-        description="Whether you want to volunteer, donate, or simply learn more about our homes — reach out and our team will get back to you."
+        eyebrow={contact.header?.eyebrow || "We'd Love To Hear From You"}
+        title={contact.header?.title || 'Contact Us'}
+        description={contact.header?.description}
         breadcrumb="Contact"
       />
 
@@ -83,8 +95,8 @@ export default function ContactPage() {
                     {card.label}
                   </h3>
                   <div className="grow">
-                    {card.lines.map((line) => (
-                      <p key={line} className="text-gray-600 leading-relaxed text-sm">
+                    {card.lines.map((line, i) => (
+                      <p key={i} className="text-gray-600 leading-relaxed text-sm">
                         {line}
                       </p>
                     ))}
@@ -106,12 +118,11 @@ export default function ContactPage() {
               className="lg:col-span-3 bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-12"
             >
               <h2 className="font-heading text-3xl md:text-4xl font-black text-gray-900 mb-2">
-                Send Us a Message
+                {contact.formHeading || 'Send Us a Message'}
               </h2>
               <div className="w-16 h-2 bg-brand-red rounded-full mb-4"></div>
               <p className="text-gray-500 mb-10">
-                Fill in the form below and our team will respond as soon as
-                possible.
+                {contact.formSubheading}
               </p>
 
               <ContactForm />
@@ -129,63 +140,68 @@ export default function ContactPage() {
 
                 <div className="relative z-10">
                   <h3 className="font-heading text-2xl font-black mb-4">
-                    Prefer to talk?
+                    {contact.talkBox?.heading || 'Prefer to talk?'}
                   </h3>
                   <p className="text-blue-100 mb-8 leading-relaxed">
-                    Our coordinators are happy to walk you through our homes,
-                    volunteering options, and how donations are used.
+                    {contact.talkBox?.description}
                   </p>
 
-                  <a
-                    href={`tel:${siteInfo.phone.replace(/\s/g, '')}`}
-                    className="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-5 py-4 mb-4 hover:bg-white hover:text-brand-blue transition-all group"
-                  >
-                    <span className="w-10 h-10 rounded-full bg-brand-red text-white flex items-center justify-center shrink-0">
-                      <i className="fa-solid fa-phone"></i>
-                    </span>
-                    <span className="font-bold">{siteInfo.phone}</span>
-                  </a>
+                  {siteInfo.phone && (
+                    <a
+                      href={`tel:${phoneClean}`}
+                      className="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-5 py-4 mb-4 hover:bg-white hover:text-brand-blue transition-all group"
+                    >
+                      <span className="w-10 h-10 rounded-full bg-brand-red text-white flex items-center justify-center shrink-0">
+                        <i className="fa-solid fa-phone"></i>
+                      </span>
+                      <span className="font-bold">{siteInfo.phone}</span>
+                    </a>
+                  )}
 
-                  <a
-                    href={`https://wa.me/91${siteInfo.whatsapp}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-5 py-4 mb-4 hover:bg-white hover:text-brand-blue transition-all"
-                  >
-                    <span className="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center shrink-0">
-                      <i className="fa-brands fa-whatsapp"></i>
-                    </span>
-                    <span className="font-bold">
-                      {siteInfo.whatsappDisplay}
-                    </span>
-                  </a>
+                  {whatsappClean && (
+                    <a
+                      href={`https://wa.me/91${whatsappClean}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-5 py-4 mb-4 hover:bg-white hover:text-brand-blue transition-all"
+                    >
+                      <span className="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center shrink-0">
+                        <i className="fa-brands fa-whatsapp"></i>
+                      </span>
+                      <span className="font-bold">
+                        {siteInfo.whatsappDisplay || siteInfo.whatsapp}
+                      </span>
+                    </a>
+                  )}
 
-                  <a
-                    href={`mailto:${siteInfo.email}`}
-                    className="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-5 py-4 hover:bg-white hover:text-brand-blue transition-all"
-                  >
-                    <span className="w-10 h-10 rounded-full bg-brand-red text-white flex items-center justify-center shrink-0">
-                      <i className="fa-solid fa-envelope"></i>
-                    </span>
-                    <span className="font-bold break-all">
-                      {siteInfo.email}
-                    </span>
-                  </a>
+                  {siteInfo.email && (
+                    <a
+                      href={`mailto:${siteInfo.email}`}
+                      className="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-5 py-4 hover:bg-white hover:text-brand-blue transition-all"
+                    >
+                      <span className="w-10 h-10 rounded-full bg-brand-red text-white flex items-center justify-center shrink-0">
+                        <i className="fa-solid fa-envelope"></i>
+                      </span>
+                      <span className="font-bold break-all">
+                        {siteInfo.email}
+                      </span>
+                    </a>
+                  )}
                 </div>
               </div>
 
               <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-8 md:p-10">
                 <h3 className="font-heading text-2xl font-bold text-gray-900 mb-2">
-                  Follow Our Journey
+                  {contact.socialBox?.heading || 'Follow Our Journey'}
                 </h3>
                 <div className="w-12 h-1.5 bg-brand-red rounded-full mb-6"></div>
                 <p className="text-gray-500 mb-6">
-                  See daily updates from our shelters and events.
+                  {contact.socialBox?.description}
                 </p>
                 <div className="flex gap-3">
-                  {siteInfo.socials.map((social, index) => (
+                  {socials.map((social, index) => (
                     <a
-                      key={social.name}
+                      key={social.id || social.name}
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"

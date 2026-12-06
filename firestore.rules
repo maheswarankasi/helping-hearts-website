@@ -49,6 +49,16 @@ service cloud.firestore {
       allow write: if true; // TODO: change to `if request.auth != null`
     }
 
+    match /site_content/{docId} {
+      allow read: if true;
+      allow write: if true; // TODO: change to `if request.auth != null`
+    }
+
+    match /programs/{programId} {
+      allow read: if true;
+      allow write: if true; // TODO: change to `if request.auth != null`
+    }
+
     // ---- Form submissions containing personal data -----------------------
     // The public site only ever creates these; nothing on the public site
     // reads them back. Only the admin panel lists them.

@@ -4,7 +4,7 @@ import DonateCTA from '@/components/DonateCTA';
 import ImpactStats from '@/components/ImpactStats';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
-import { FOUNDED_YEAR, donationAllocations, siteInfo } from '@/lib/siteContent';
+import { getGlobalContent, getImpactContent } from '@/lib/cmsServer';
 
 export const metadata = {
   title: 'Donate Us | Helping Hearts NGO',
@@ -39,7 +39,17 @@ const steps = [
   },
 ];
 
-export default function DonatePage() {
+export default async function DonatePage() {
+  const [siteInfo, impact] = await Promise.all([
+    getGlobalContent(),
+    getImpactContent(),
+  ]);
+
+  const allocations = Array.isArray(siteInfo.donation?.allocations)
+    ? siteInfo.donation.allocations
+    : [];
+  const foundedYear = Number(siteInfo.foundedYear) || 2009;
+
   return (
     <>
       <PageHeader
@@ -71,51 +81,64 @@ export default function DonatePage() {
             </div>
           </ScrollReveal>
 
-          <ScrollReveal variant="fade-up" className="text-center mb-14">
-            <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 mb-4">
-              Where Your Money Goes
-            </h2>
-            <div className="w-16 h-2 bg-brand-red mx-auto rounded-full mb-6"></div>
-            <p className="text-lg text-gray-500 max-w-2xl mx-auto">
-              We keep administration lean so that the overwhelming majority of
-              every donation reaches our residents directly.
-            </p>
-          </ScrollReveal>
+          {allocations.length > 0 && (
+            <>
+              <ScrollReveal variant="fade-up" className="text-center mb-14">
+                <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 mb-4">
+                  Where Your Money Goes
+                </h2>
+                <div className="w-16 h-2 bg-brand-red mx-auto rounded-full mb-6"></div>
+                <p className="text-lg text-gray-500 max-w-2xl mx-auto">
+                  We keep administration lean so that the overwhelming majority of
+                  every donation reaches our residents directly.
+                </p>
+              </ScrollReveal>
 
-          <ScrollStagger className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {donationAllocations.map((item, index) => (
-              <ScrollStaggerItem key={item.label} className="h-full">
-                <div
-                  className="bg-white p-8 rounded-[2rem] shadow-xl shadow-gray-200/50 border border-gray-100 flex gap-6 group hover:-translate-y-2 transition-transform duration-300 h-full"
-                >
-                  <div
-                    className={`w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 group-hover:scale-110 group-hover:text-white ${
-                      index % 2 === 0
-                        ? 'bg-brand-softblue text-brand-blue group-hover:bg-brand-blue'
-                        : 'bg-red-50 text-brand-red group-hover:bg-brand-red'
-                    }`}
+              <ScrollStagger className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {allocations.map((item, index) => (
+                  <ScrollStaggerItem
+                    key={item.id || item.label}
+                    className="h-full"
                   >
-                    <i className={item.icon}></i>
-                  </div>
-                  <div>
-                    <h3 className="font-heading text-xl font-bold text-gray-900 mb-2">
-                      {item.label}
-                    </h3>
-                    <p className="text-gray-600 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              </ScrollStaggerItem>
-            ))}
-          </ScrollStagger>
+                    <div className="bg-white p-8 rounded-[2rem] shadow-xl shadow-gray-200/50 border border-gray-100 flex gap-6 group hover:-translate-y-2 transition-transform duration-300 h-full">
+                      <div
+                        className={`w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 group-hover:scale-110 group-hover:text-white ${
+                          index % 2 === 0
+                            ? 'bg-brand-softblue text-brand-blue group-hover:bg-brand-blue'
+                            : 'bg-red-50 text-brand-red group-hover:bg-brand-red'
+                        }`}
+                      >
+                        <i
+                          className={
+                            item.icon || 'fa-solid fa-hand-holding-heart'
+                          }
+                        ></i>
+                      </div>
+                      <div>
+                        <h3 className="font-heading text-xl font-bold text-gray-900 mb-2">
+                          {item.label}
+                        </h3>
+                        <p className="text-gray-600 leading-relaxed">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+                  </ScrollStaggerItem>
+                ))}
+              </ScrollStagger>
+            </>
+          )}
         </div>
       </section>
 
-      {/* Real, organisation-supplied impact figures */}
+      {/* Real, CMS-driven impact figures */}
       <ImpactStats
-        title="What Your Gift Has Already Done"
-        subtitle="These are the figures behind the work your donation funds."
+        stats={impact.stats}
+        title={impact.donateTitle || 'What Your Gift Has Already Done'}
+        subtitle={
+          impact.donateSubtitle ||
+          'These are the figures behind the work your donation funds.'
+        }
         className="py-16 lg:py-20 bg-white border-y border-gray-100"
       />
 
@@ -155,31 +178,46 @@ export default function DonatePage() {
               <ul className="space-y-4 text-gray-600 leading-relaxed">
                 <li className="flex items-start gap-3">
                   <i className="fa-solid fa-circle-check text-brand-red mt-1 shrink-0"></i>
-                  <p>We will <strong>never</strong> ask for your card number, CVV, UPI PIN, OTP, or net-banking password. Anyone who does is not us.</p>
+                  <p>
+                    We will <strong>never</strong> ask for your card number, CVV,
+                    UPI PIN, OTP, or net-banking password. Anyone who does is not
+                    us.
+                  </p>
                 </li>
                 <li className="flex items-start gap-3">
                   <i className="fa-solid fa-circle-check text-brand-red mt-1 shrink-0"></i>
-                  <p>Donate only through the QR code shown on this website, or through details confirmed directly by our office on <span className="font-semibold">{siteInfo.phone}</span>.</p>
+                  <p>
+                    Donate only through the QR code shown on this website, or
+                    through details confirmed directly by our office on{' '}
+                    <span className="font-semibold">{siteInfo.phone}</span>.
+                  </p>
                 </li>
                 <li className="flex items-start gap-3">
                   <i className="fa-solid fa-circle-check text-brand-red mt-1 shrink-0"></i>
-                  <p>We cannot take responsibility for money given to any individual or account we have not authorised.</p>
+                  <p>
+                    We cannot take responsibility for money given to any
+                    individual or account we have not authorised.
+                  </p>
                 </li>
                 <li className="flex items-start gap-3">
                   <i className="fa-solid fa-circle-check text-brand-red mt-1 shrink-0"></i>
-                  <p>Read our <Link
-                    href="/terms"
-                    className="text-brand-blue font-semibold hover:underline"
-                  >Terms &amp; Conditions
-                  </Link>{' '}
-                  and{' '}
-                  <Link
-                    href="/privacy-policy"
-                    className="text-brand-blue font-semibold hover:underline"
-                  >
-                    Privacy Policy{' '}
-                  </Link> 
-                  before donating.</p>
+                  <p>
+                    Read our{' '}
+                    <Link
+                      href="/terms"
+                      className="text-brand-blue font-semibold hover:underline"
+                    >
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link
+                      href="/privacy-policy"
+                      className="text-brand-blue font-semibold hover:underline"
+                    >
+                      Privacy Policy{' '}
+                    </Link>
+                    before donating.
+                  </p>
                 </li>
               </ul>
             </div>
@@ -203,7 +241,7 @@ export default function DonatePage() {
                   </span>
                 </h2>
                 <p className="text-blue-100 text-lg max-w-xl mx-auto mb-10">
-                  No amount is too small. Since {FOUNDED_YEAR} this work has been
+                  No amount is too small. Since {foundedYear} this work has been
                   kept going by ordinary people who each gave a little, and by
                   volunteers who gave their time.
                 </p>

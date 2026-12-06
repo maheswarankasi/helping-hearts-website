@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
-import { donation } from '@/lib/siteContent';
+import SmartImage from './SmartImage';
+import { useSiteConfig } from './SiteConfigProvider';
 import { buildUpiUri, isValidVpa } from '@/lib/upi';
 
 /**
@@ -15,6 +15,8 @@ import { buildUpiUri, isValidVpa } from '@/lib/upi';
  * of letting them assume otherwise.
  */
 export default function DonationQr({ amount, note }) {
+  const siteConfig = useSiteConfig();
+  const donation = siteConfig.donation || {};
   const [dataUrl, setDataUrl] = useState(null);
   const [failed, setFailed] = useState(false);
 
@@ -22,7 +24,7 @@ export default function DonationQr({ amount, note }) {
   const upiUri = canGenerate
     ? buildUpiUri({
         payeeVpa: donation.upiId,
-        payeeName: donation.payeeName,
+        payeeName: donation.payeeName || siteConfig.name,
         amount,
         note,
       })
@@ -97,12 +99,11 @@ export default function DonationQr({ amount, note }) {
     return (
       <div>
         <div className="bg-white border-4 border-brand-softblue rounded-[2rem] p-6 max-w-xs mx-auto">
-          <Image
+          <SmartImage
             src={donation.qrImage}
-            alt={`UPI QR code for donating to ${donation.payeeName}`}
+            alt={`UPI QR code for donating to ${donation.payeeName || siteConfig.name}`}
             width={320}
             height={320}
-            unoptimized
             className="w-full h-auto rounded-xl"
           />
         </div>

@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import ScrollReveal from './animations/ScrollReveal';
+import { DEFAULT_HOME } from '@/lib/cmsDefaults';
 
-export default function VolunteerCTA() {
+export default function VolunteerCTA({ data }) {
+  const cta = { ...DEFAULT_HOME.volunteerCta, ...(data || {}) };
+
   return (
     <section id="volunteer" className="py-24 bg-white overflow-hidden">
       <div className="container mx-auto px-4 max-w-6xl">
@@ -12,31 +15,30 @@ export default function VolunteerCTA() {
 
             <div className="relative z-10 w-full md:w-2/3 text-center md:text-left mb-10 md:mb-0">
               <h2 className="font-heading text-3xl md:text-5xl font-black text-white mb-6">
-                Want to be a part of our{' '}
+                {cta.titlePrefix}{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-300 to-brand-red">
-                  Family?
+                  {cta.titleHighlight}
                 </span>
               </h2>
               <p className="text-blue-100 text-lg max-w-xl mx-auto md:mx-0">
-                Join our vibrant community of volunteers or support us
-                financially. Share your time, skills, or love to make a real
-                difference in someone&apos;s life today.
+                {cta.description}
               </p>
             </div>
 
             <div className="relative z-10 w-full md:w-auto flex flex-col gap-4 justify-center">
               <Link
-                href="/join-us"
+                href={cta.primaryCtaHref || '/join-us'}
                 className="inline-flex items-center justify-center gap-3 bg-white text-brand-blue font-heading font-black text-lg px-8 py-4 rounded-full hover:scale-105 transition-transform btn-pulse-white"
               >
-                Join Us Now{' '}
+                {cta.primaryCtaLabel || 'Join Us Now'}{' '}
                 <i className="fa-solid fa-hand-holding-heart text-brand-red"></i>
               </Link>
               <Link
-                href="/donate"
+                href={cta.secondaryCtaHref || '/donate'}
                 className="inline-flex items-center justify-center gap-3 bg-brand-red text-white border-2 border-brand-red font-heading font-black text-lg px-8 py-4 rounded-full hover:bg-transparent transition-all btn-pulse-white"
               >
-                Donate Us <i className="fa-solid fa-hand-holding-dollar"></i>
+                {cta.secondaryCtaLabel || 'Donate Us'}{' '}
+                <i className="fa-solid fa-hand-holding-dollar"></i>
               </Link>
             </div>
           </div>

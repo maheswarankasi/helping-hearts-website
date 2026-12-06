@@ -9,28 +9,33 @@ import SheltersSection from '@/components/SheltersSection';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import { getEvents } from '@/lib/events';
 import { getShelters } from '@/lib/shelters';
+import { getHomeContent, getImpactContent } from '@/lib/cmsServer';
 
-// Re-read Firestore on each request so admin additions show up immediately without stale cache
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 export default async function HomePage() {
-  const [events, shelters] = await Promise.all([
+  const [events, shelters, home, impact] = await Promise.all([
     getEvents({ limit: 3 }),
     getShelters({ limit: 2 }),
+    getHomeContent(),
+    getImpactContent(),
   ]);
 
   return (
     <>
-      <Hero />
-      <ImpactCards />
-      <MottoSection />
-      <ImpactStats />
-      <ProgramsTeaser />
-      <VideoSection />
+      <Hero data={home.hero} />
+      <ImpactCards cards={home.impactCards} />
+      <MottoSection data={home.motto} />
+      <ImpactStats
+        stats={impact.stats}
+        title={impact.title}
+        subtitle={impact.subtitle}
+      />
+      <ProgramsTeaser data={home.programsTeaser} />
+      <VideoSection data={home.video} />
       <EventsSection events={events} />
       <SheltersSection shelters={shelters} />
-      <VolunteerCTA />
+      <VolunteerCTA data={home.volunteerCta} />
     </>
   );
 }

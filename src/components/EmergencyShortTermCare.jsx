@@ -6,6 +6,8 @@ import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import { emergencyCareProgramme } from '@/lib/emergencyCareData';
 import PathwayProjectsSection from '@/components/PathwayProjectsSection';
+import RichText from '@/components/RichText';
+import { isRichEmpty } from '@/lib/richText';
 
 /**
  * Dedicated, responsive component for the "Emergency Care & Short-Term Care" programme.
@@ -16,11 +18,41 @@ import PathwayProjectsSection from '@/components/PathwayProjectsSection';
  * - Verified Impact Metrics & Demographic Breakdown (265 Rescues, 145 Beds)
  * - Continuum of Care Transition CTA
  */
-export default function EmergencyShortTermCare({ projects = [] }) {
+export default function EmergencyShortTermCare({
+  program = null,
+  projects = [],
+  ctaData = null,
+}) {
+  const merged = {
+    ...emergencyCareProgramme,
+    ...(program || {}),
+    helpline: {
+      ...emergencyCareProgramme.helpline,
+      ...(program?.helpline || {}),
+    },
+    services:
+      Array.isArray(program?.services) && program.services.length > 0
+        ? program.services
+        : emergencyCareProgramme.services,
+    facilities:
+      Array.isArray(program?.facilities) && program.facilities.length > 0
+        ? program.facilities
+        : emergencyCareProgramme.facilities,
+    impactMetrics:
+      Array.isArray(program?.impactMetrics) && program.impactMetrics.length > 0
+        ? program.impactMetrics
+        : emergencyCareProgramme.impactMetrics,
+    demographicBreakdown:
+      program?.demographicBreakdown ||
+      emergencyCareProgramme.demographicBreakdown,
+  };
+
   const {
     title,
     tagline,
     overview,
+    description,
+    benefits,
     concludingNote,
     image,
     imageAlt,
@@ -29,7 +61,9 @@ export default function EmergencyShortTermCare({ projects = [] }) {
     facilities,
     impactMetrics,
     demographicBreakdown,
-  } = emergencyCareProgramme;
+  } = merged;
+  const hasRichDesc = !isRichEmpty(description);
+  const hasRichBenefits = !isRichEmpty(benefits);
 
   return (
     <>
@@ -92,13 +126,24 @@ export default function EmergencyShortTermCare({ projects = [] }) {
                   {tagline}
                 </p>
 
-                <p className="text-gray-600 leading-relaxed text-base">
-                  {overview}
-                </p>
+                {hasRichDesc ? (
+                  <RichText
+                    value={description}
+                    className="text-gray-600 leading-relaxed text-base"
+                  />
+                ) : (
+                  <p className="text-gray-600 leading-relaxed text-base">
+                    {overview}
+                  </p>
+                )}
 
                 <div className="p-4 rounded-xl bg-brand-softblue/60 border border-blue-100 text-sm text-brand-blue font-medium flex items-start gap-3">
                   <i className="fa-solid fa-circle-info text-base mt-0.5 shrink-0"></i>
-                  <span>{concludingNote}</span>
+                  {hasRichBenefits ? (
+                    <RichText value={benefits} className="[&>p]:mb-0" />
+                  ) : (
+                    <span>{concludingNote}</span>
+                  )}
                 </div>
               </div>
 
@@ -411,7 +456,7 @@ export default function EmergencyShortTermCare({ projects = [] }) {
         </div>
       </div>
 
-      <VolunteerCTA />
+      <VolunteerCTA data={ctaData} />
     </>
   );
 }

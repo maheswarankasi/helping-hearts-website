@@ -21,6 +21,7 @@ export default function AdminDashboardLayout({ children }) {
   const getPageTitle = () => {
     if (pathname === '/admin') return 'Admin Dashboard';
     // 'startsWith' use panrathala '/admin/events/new' nu ponalum title theliva varum
+    if (pathname.startsWith('/admin/cms')) return 'Website CMS';
     if (pathname.startsWith('/admin/projects')) return 'Manage Projects';
     if (pathname.startsWith('/admin/events')) return 'Events';
     if (pathname.startsWith('/admin/shelters')) return 'Shelters';

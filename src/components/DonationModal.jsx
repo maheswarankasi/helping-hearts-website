@@ -16,7 +16,7 @@ import {
   idNumberError,
   normaliseIdNumber,
 } from '@/lib/identity';
-import { donation, siteInfo } from '@/lib/siteContent';
+import { useSiteConfig } from './SiteConfigProvider';
 
 const EMPTY_FORM = {
   name: '',
@@ -81,6 +81,8 @@ function FieldError({ message }) {
 }
 
 export default function DonationModal({ onClose }) {
+  const siteInfo = useSiteConfig();
+  const donation = siteInfo.donation || { upiId: '', bank: {} };
   // 'details' collects who is giving; 'pay' shows the QR to scan.
   const [step, setStep] = useState('details');
   const [values, setValues] = useState(EMPTY_FORM);
@@ -176,13 +178,13 @@ export default function DonationModal({ onClose }) {
 
   const copyUpiId = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(donation.upiId);
+      await navigator.clipboard.writeText(donation.upiId || '');
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard blocked — the id is on screen to copy by hand.
     }
-  }, []);
+  }, [donation.upiId]);
 
   const fieldClasses = (name) =>
     `w-full rounded-xl border bg-brand-cream/60 px-4 py-3 text-gray-800 placeholder:text-gray-400 outline-none transition focus:bg-white focus:ring-4 ${
@@ -515,7 +517,7 @@ export default function DonationModal({ onClose }) {
                   </div>
                 )}
 
-                {donation.bank.accountNumber && (
+                {donation.bank?.accountNumber && (
                   <div className="bg-brand-cream rounded-xl px-5 py-4 text-sm allow-select">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">
                       Bank Transfer

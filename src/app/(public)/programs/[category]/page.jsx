@@ -6,21 +6,49 @@ import ProgrammeCategoryDetails from '@/components/ProgrammeCategoryDetails';
 import ProgrammeSheltersGrid from '@/components/ProgrammeSheltersGrid';
 import PathwayProjectsSection from '@/components/PathwayProjectsSection';
 import VolunteerCTA from '@/components/VolunteerCTA';
-import {
-  PROGRAMME_CATEGORIES,
-  CATEGORY_MAP,
-  isValidCategory,
-} from '@/lib/shelterCategories';
+import { CATEGORY_MAP } from '@/lib/shelterCategories';
 import { getShelters } from '@/lib/shelters';
 import { getProjects } from '@/lib/projects';
+import { getCmsProgramBySlug, getHomeContent } from '@/lib/cmsServer';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+
+async function resolveProgrammeCategory(categoryId) {
+  const cmsProgram = await getCmsProgramBySlug(categoryId);
+  const fallback = CATEGORY_MAP[categoryId] || null;
+
+  if (!cmsProgram && !fallback) return null;
+
+  return {
+    ...(fallback || {}),
+    ...(cmsProgram || {}),
+    id: cmsProgram?.slug || fallback?.id || categoryId,
+    slug: cmsProgram?.slug || fallback?.slug || categoryId,
+    badge:
+      cmsProgram?.badge ||
+      fallback?.badge ||
+      cmsProgram?.title ||
+      'Care Pathway',
+    icon: cmsProgram?.icon || fallback?.icon || 'fa-solid fa-hand-holding-heart',
+    tone: cmsProgram?.tone || fallback?.tone || 'blue',
+    image:
+      cmsProgram?.image ||
+      fallback?.image ||
+      '/images/programs/independence-day.jpg',
+    imageAlt: cmsProgram?.imageAlt || fallback?.imageAlt || cmsProgram?.title || '',
+    objectives: Array.isArray(cmsProgram?.objectives)
+      ? cmsProgram.objectives
+      : fallback?.objectives || [],
+    impactMetrics: Array.isArray(cmsProgram?.impactMetrics)
+      ? cmsProgram.impactMetrics
+      : fallback?.impactMetrics || [],
+  };
+}
 
 export async function generateMetadata({ params }) {
   const { category: rawCategory } = await params;
   const categoryId = String(rawCategory || '').toLowerCase();
-  const category = CATEGORY_MAP[categoryId];
+  const category = await resolveProgrammeCategory(categoryId);
 
   if (!category) {
     return { title: 'Programme Category Not Found | Helping Hearts NGO' };
@@ -28,7 +56,7 @@ export async function generateMetadata({ params }) {
 
   return {
     title: `${category.title} | Helping Hearts NGO`,
-    description: category.tagline,
+    description: category.tagline || category.shortDescription || '',
   };
 }
 
@@ -36,16 +64,16 @@ export default async function ProgrammeCategoryPage({ params }) {
   const { category: rawCategory } = await params;
   const categoryId = String(rawCategory || '').toLowerCase();
 
-  if (!isValidCategory(categoryId)) {
+  const category = await resolveProgrammeCategory(categoryId);
+  if (!category) {
     notFound();
   }
 
-  const category = CATEGORY_MAP[categoryId];
-
-  // Fetch shelters and projects filtered for this Care Pathway
-  const [allShelters, matchingProjects] = await Promise.all([
+  // Fetch shelters, projects, and home CTA in parallel
+  const [allShelters, matchingProjects, home] = await Promise.all([
     getShelters(),
     getProjects({ category: 'welfare_of_homeless', pathway: categoryId }),
+    getHomeContent(),
   ]);
   const matchingShelters = allShelters.filter((s) => s.category === categoryId);
 
@@ -60,7 +88,7 @@ export default async function ProgrammeCategoryPage({ params }) {
       <PageHeader
         eyebrow="Our Programmes & Shelter Models"
         title={category.title}
-        description={category.tagline}
+        description={category.tagline || category.shortDescription}
         breadcrumb={category.title}
       />
 
@@ -72,17 +100,19 @@ export default async function ProgrammeCategoryPage({ params }) {
             shelterCounts={shelterCounts}
           />
 
-          {/* Detailed Category Narrative & Objectives */}
+          {/* Detailed Category Narrative, Objectives & Per-Program Impact Metrics */}
           <ProgrammeCategoryDetails category={category} />
 
           {/* Shelters Filtered for this Category */}
-          <div id="shelters-list" className="pt-8">
-            <ProgrammeSheltersGrid
-              shelters={matchingShelters}
-              categoryTitle={category.title}
-              categoryId={categoryId}
-            />
-          </div>
+          {matchingShelters.length > 0 && (
+            <div id="shelters-list" className="pt-8">
+              <ProgrammeSheltersGrid
+                shelters={matchingShelters}
+                categoryTitle={category.title}
+                categoryId={categoryId}
+              />
+            </div>
+          )}
 
           {/* Projects Filtered for this Care Pathway — only rendered when projects exist */}
           {matchingProjects.length > 0 && (
@@ -107,7 +137,7 @@ export default async function ProgrammeCategoryPage({ params }) {
         </div>
       </section>
 
-      <VolunteerCTA />
+      <VolunteerCTA data={home.volunteerCta} />
     </>
   );
 }
