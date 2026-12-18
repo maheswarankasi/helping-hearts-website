@@ -1,5 +1,6 @@
 import PageHeader from '@/components/PageHeader';
 import ContactForm from '@/components/ContactForm';
+import CustomSectionsRenderer from '@/components/CustomSectionsRenderer';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import { getContactContent, getGlobalContent } from '@/lib/cmsServer';
@@ -275,6 +276,7 @@ export default async function ContactPage() {
           </div>
         </div>
       </section>
+      <CustomSectionsRenderer sections={contact.customSections} startAlt />
     </>
   );
 }

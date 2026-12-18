@@ -74,9 +74,71 @@ export const getGlobalContent = cache(async () => fetchSiteContentDocLive('globa
 export const getHomeContent = cache(async () => fetchSiteContentDocLive('home'));
 export const getImpactContent = cache(async () => fetchSiteContentDocLive('impact'));
 export const getStoryContent = cache(async () => fetchSiteContentDocLive('story'));
-export const getContactContent = cache(async () => fetchSiteContentDocLive('contact'));
+export const getEventsPageContent = cache(async () =>
+  fetchSiteContentDocLive('events')
+);
+export const getSheltersPageContent = cache(async () =>
+  fetchSiteContentDocLive('shelters')
+);
+export const getDonatePageContent = cache(async () =>
+  fetchSiteContentDocLive('donate')
+);
+export const getJoinPageContent = cache(async () =>
+  fetchSiteContentDocLive('join')
+);
+export const getContactContent = cache(async () =>
+  fetchSiteContentDocLive('contact')
+);
 export const getLegalContent = cache(async () => fetchSiteContentDocLive('legal'));
 export const getCmsPrograms = cache(async () => fetchProgramsLive());
+
+export const getProgramsPageContent = cache(async () => {
+  noStore();
+  const defaults = CMS_DEFAULTS.programs;
+  if (!isFirebaseConfigured) return defaults;
+
+  try {
+    const snap = await getDoc(doc(db, 'site_content', 'programs'));
+    if (snap.exists()) {
+      const raw = stripTimestamps(snap.data());
+      return mergeCmsData(defaults, raw);
+    }
+
+    // Smooth migration bridge: honor legacy home.programsPage copy if site_content/programs is not yet saved
+    const home = await getHomeContent();
+    const legacy = home?.programsPage;
+    if (!legacy) return defaults;
+
+    return {
+      ...defaults,
+      header: {
+        ...defaults.header,
+        ...(legacy.eyebrow ? { eyebrow: legacy.eyebrow } : {}),
+        ...(legacy.title ? { title: legacy.title } : {}),
+        ...(legacy.description ? { description: legacy.description } : {}),
+      },
+      homeless: {
+        ...defaults.homeless,
+        ...(legacy.homelessEyebrow ? { eyebrow: legacy.homelessEyebrow } : {}),
+        ...(legacy.homelessTitle ? { title: legacy.homelessTitle } : {}),
+        ...(legacy.homelessDescription
+          ? { description: legacy.homelessDescription }
+          : {}),
+      },
+      needy: {
+        ...defaults.needy,
+        ...(legacy.needyEyebrow ? { eyebrow: legacy.needyEyebrow } : {}),
+        ...(legacy.needyTitle ? { title: legacy.needyTitle } : {}),
+        ...(legacy.needyDescription
+          ? { description: legacy.needyDescription }
+          : {}),
+      },
+    };
+  } catch (err) {
+    console.warn('[CMS] Falling back to default programs page:', err?.message || err);
+    return defaults;
+  }
+});
 
 export async function getCmsProgramBySlug(slug) {
   const programs = await getCmsPrograms();

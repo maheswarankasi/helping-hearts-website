@@ -2,9 +2,15 @@ import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import DonateCTA from '@/components/DonateCTA';
 import ImpactStats from '@/components/ImpactStats';
+import CustomSectionsRenderer from '@/components/CustomSectionsRenderer';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
-import { getGlobalContent, getImpactContent } from '@/lib/cmsServer';
+import {
+  getDonatePageContent,
+  getGlobalContent,
+  getImpactContent,
+} from '@/lib/cmsServer';
+import { getAdaptiveCardGridClass } from '@/lib/layoutUtils';
 
 export const metadata = {
   title: 'Donate Us | Helping Hearts NGO',
@@ -15,52 +21,35 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const steps = [
-  {
-    number: '01',
-    title: 'Share your details',
-    description:
-      'Click Donate Now and fill in your name, contact, and the amount. This lets us issue your receipt.',
-  },
-  {
-    number: '02',
-    title: 'Scan our QR code',
-    description:
-      'We show you our UPI QR code. Scan it with Google Pay, PhonePe, Paytm, or any UPI app and pay directly.',
-  },
-  {
-    number: '03',
-    title: 'Send us the reference',
-    description:
-      'Share the payment screenshot or UPI reference with our office so we can confirm it against our statement.',
-  },
-  {
-    number: '04',
-    title: 'Receive your receipt',
-    description:
-      'Once confirmed, we email your receipt and tell you where your gift went.',
-  },
-];
-
 export default async function DonatePage() {
-  const [siteInfo, impact] = await Promise.all([
+  const [siteInfo, impact, donatePage] = await Promise.all([
     getGlobalContent(),
     getImpactContent(),
+    getDonatePageContent(),
   ]);
+
+  const header = donatePage.header || {};
+  const readyCard = donatePage.readyCard || {};
+  const closingCta = donatePage.closingCta || {};
 
   const allocations = (
     Array.isArray(siteInfo.donation?.allocations)
       ? siteInfo.donation.allocations
       : []
   ).filter((item) => item && (item.label?.trim() || item.description?.trim()));
+
+  const steps = (
+    Array.isArray(donatePage.steps) ? donatePage.steps : []
+  ).filter((step) => step && (step.title?.trim() || step.description?.trim()));
+
   const foundedYear = Number(siteInfo.foundedYear) || 2009;
 
   return (
     <>
       <PageHeader
-        eyebrow="Every Rupee Counts"
-        title="Donate Us"
-        description="Love you give might help somebody live. Your gift pays for street rescues, the running of our shelters, and healthcare that reaches families who cannot afford it."
+        eyebrow={header.eyebrow || 'Every Rupee Counts'}
+        title={header.title || 'Donate Us'}
+        description={header.description}
         breadcrumb="Donate Us"
       />
 
@@ -70,19 +59,20 @@ export default async function DonatePage() {
           <ScrollReveal variant="fade-up" duration={0.65} className="mb-16">
             <div className="bg-white dark:bg-[#0f1c36] rounded-[2.5rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-14 text-center">
               <h2 className="font-heading text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-4">
-                Ready to make a difference?
+                {readyCard.title || 'Ready to make a difference?'}
               </h2>
-              <p className="text-gray-500 dark:text-slate-400 text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
-                Donating takes under a minute. Share a few details, scan our UPI
-                QR code, and your gift goes straight into the work, no
-                middlemen, no processing fees taken out.
-              </p>
+              {readyCard.description && (
+                <p className="text-gray-500 dark:text-slate-400 text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
+                  {readyCard.description}
+                </p>
+              )}
               <DonateCTA />
-              <p className="text-sm text-gray-500 dark:text-slate-400 mt-6">
-                <i className="fa-solid fa-shield-halved text-brand-blue dark:text-blue-300 mr-2"></i>
-                No payment gateway, no card details and you pay directly from your
-                own UPI app.
-              </p>
+              {readyCard.securityNote && (
+                <p className="text-sm text-gray-500 dark:text-slate-400 mt-6">
+                  <i className="fa-solid fa-shield-halved text-brand-blue dark:text-blue-300 mr-2"></i>
+                  {readyCard.securityNote}
+                </p>
+              )}
             </div>
           </ScrollReveal>
 
@@ -90,13 +80,14 @@ export default async function DonatePage() {
             <>
               <ScrollReveal variant="fade-up" className="text-center mb-14">
                 <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-4">
-                  Where Your Money Goes
+                  {donatePage.allocationsTitle || 'Where Your Money Goes'}
                 </h2>
                 <div className="w-16 h-2 bg-brand-red mx-auto rounded-full mb-6"></div>
-                <p className="text-lg text-gray-500 dark:text-slate-400 max-w-2xl mx-auto">
-                  We keep administration lean so that the overwhelming majority of
-                  every donation reaches our residents directly.
-                </p>
+                {donatePage.allocationsSubtitle && (
+                  <p className="text-lg text-gray-500 dark:text-slate-400 max-w-2xl mx-auto">
+                    {donatePage.allocationsSubtitle}
+                  </p>
+                )}
               </ScrollReveal>
 
               <ScrollStagger
@@ -154,34 +145,42 @@ export default async function DonatePage() {
       {/* How donating works */}
       <section className="py-16 lg:py-20 bg-brand-cream dark:bg-[#081021] overflow-hidden transition-colors">
         <div className="container mx-auto px-4 max-w-6xl">
-          <ScrollReveal variant="fade-up" className="text-center mb-14">
-            <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-4">
-              How Donating Works
-            </h2>
-            <div className="w-16 h-2 bg-brand-red mx-auto rounded-full mb-6"></div>
-          </ScrollReveal>
+          {steps.length > 0 && (
+            <>
+              <ScrollReveal variant="fade-up" className="text-center mb-14">
+                <h2 className="font-heading text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-4">
+                  {donatePage.howItWorksTitle || 'How Donating Works'}
+                </h2>
+                <div className="w-16 h-2 bg-brand-red mx-auto rounded-full mb-6"></div>
+              </ScrollReveal>
 
-          <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-14">
-            {steps.map((step) => (
-              <ScrollStaggerItem key={step.number}>
-                <span className="font-heading font-black text-5xl block mb-3 drop-shadow-sm text-brand-blue dark:text-blue-300">
-                  {step.number}
-                </span>
-                <h3 className="font-heading text-xl font-bold text-gray-900 dark:text-white mb-2">
-                  {step.title}
-                </h3>
-                <p className="text-gray-600 dark:text-slate-300 text-sm leading-relaxed">
-                  {step.description}
-                </p>
-              </ScrollStaggerItem>
-            ))}
-          </ScrollStagger>
+              <ScrollStagger
+                className={`${getAdaptiveCardGridClass(steps.length, {
+                  maxCols: 4,
+                })} gap-8 mb-14`}
+              >
+                {steps.map((step, index) => (
+                  <ScrollStaggerItem key={step.id || step.number || index}>
+                    <span className="font-heading font-black text-5xl block mb-3 drop-shadow-sm text-brand-blue dark:text-blue-300 tabular-nums">
+                      {step.number || String(index + 1).padStart(2, '0')}
+                    </span>
+                    <h3 className="font-heading text-xl font-bold text-gray-900 dark:text-white mb-2">
+                      {step.title}
+                    </h3>
+                    <p className="text-gray-600 dark:text-slate-300 text-sm leading-relaxed">
+                      {step.description}
+                    </p>
+                  </ScrollStaggerItem>
+                ))}
+              </ScrollStagger>
+            </>
+          )}
 
           {/* Safety notice */}
           <ScrollReveal variant="zoom-in" duration={0.65}>
             <div className="bg-white dark:bg-[#0f1c36] rounded-[2.5rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-12">
               <h3 className="font-heading text-2xl md:text-3xl font-black text-gray-900 dark:text-white mb-2">
-                Please donate safely
+                {donatePage.safetyHeading || 'Please donate safely'}
               </h3>
               <div className="w-12 h-1.5 bg-brand-red rounded-full mb-6"></div>
               <ul className="space-y-4 text-gray-600 dark:text-slate-300 leading-relaxed">
@@ -242,6 +241,8 @@ export default async function DonatePage() {
         </div>
       </section>
 
+      <CustomSectionsRenderer sections={donatePage.customSections} startAlt />
+
       {/* Closing CTA */}
       <section className="py-20 bg-white dark:bg-[#0d172c] overflow-hidden transition-colors">
         <div className="container mx-auto px-4 max-w-6xl">
@@ -252,26 +253,26 @@ export default async function DonatePage() {
 
               <div className="relative z-10">
                 <h2 className="font-heading text-3xl md:text-5xl font-black text-white mb-6">
-                  Give what you can,{' '}
+                  {closingCta.titlePrefix || 'Give what you can,'}{' '}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-300 to-brand-red">
-                    today.
+                    {closingCta.titleHighlight || 'today.'}
                   </span>
                 </h2>
                 <p className="text-blue-100 text-lg max-w-xl mx-auto mb-10">
-                  No amount is too small. Since {foundedYear} this work has been
-                  kept going by ordinary people who each gave a little, and by
-                  volunteers who gave their time.
+                  {closingCta.description ||
+                    `No amount is too small. Since ${foundedYear} this work has been kept going by ordinary people who each gave a little, and by volunteers who gave their time.`}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <DonateCTA
-                    label="Donate Now"
+                    label={closingCta.primaryLabel || 'Donate Now'}
                     className="inline-flex items-center justify-center gap-3 bg-white text-brand-blue font-heading font-black text-lg px-8 py-4 rounded-full hover:scale-105 transition-transform btn-pulse-white"
                   />
                   <Link
-                    href="/join-us"
+                    href={closingCta.secondaryHref || '/join-us'}
                     className="inline-flex items-center justify-center gap-3 bg-brand-red text-white border-2 border-brand-red font-heading font-black text-lg px-8 py-4 rounded-full hover:bg-transparent transition-all"
                   >
-                    Volunteer Instead <i className="fa-solid fa-heart"></i>
+                    {closingCta.secondaryLabel || 'Volunteer Instead'}{' '}
+                    <i className="fa-solid fa-heart"></i>
                   </Link>
                 </div>
               </div>

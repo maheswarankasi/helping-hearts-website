@@ -4,6 +4,7 @@ import VolunteerCTA from '@/components/VolunteerCTA';
 import ImpactStats from '@/components/ImpactStats';
 import SmartImage from '@/components/SmartImage';
 import RichText from '@/components/RichText';
+import CustomSectionsRenderer from '@/components/CustomSectionsRenderer';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import {
@@ -341,6 +342,8 @@ export default async function OurStoryPage() {
           </div>
         </section>
       )}
+
+      <CustomSectionsRenderer sections={story.customSections} />
 
       <VolunteerCTA data={home.volunteerCta} />
     </>

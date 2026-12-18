@@ -6,6 +6,7 @@ import ProgramsTeaser from '@/components/ProgramsTeaser';
 import VideoSection from '@/components/VideoSection';
 import EventsSection from '@/components/EventsSection';
 import SheltersSection from '@/components/SheltersSection';
+import CustomSectionsRenderer from '@/components/CustomSectionsRenderer';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import { getEvents } from '@/lib/events';
 import { getShelters } from '@/lib/shelters';
@@ -41,6 +42,7 @@ export default async function HomePage() {
       <VideoSection data={home.video} />
       <EventsSection events={events} />
       <SheltersSection shelters={shelters} />
+      <CustomSectionsRenderer sections={home.customSections} />
       <VolunteerCTA data={home.volunteerCta} />
     </>
   );

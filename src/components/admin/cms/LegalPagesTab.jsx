@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import CmsSectionCard, { cmsInputCls, cmsLabelCls } from './CmsSectionCard';
+import CustomSectionsEditor from './CustomSectionsEditor';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import { legalSectionsToRichDoc } from '@/lib/cmsDefaults';
 
@@ -105,6 +106,13 @@ export default function LegalPagesTab({ data, onChange, onSave, saving }) {
           />
         </div>
       </CmsSectionCard>
+
+      <CustomSectionsEditor
+        sections={data.customSections}
+        onChange={(customSections) => onChange({ ...data, customSections })}
+        folder="HelpingHearts/CMS/Legal"
+        pageLabel="the Privacy Policy & Terms pages"
+      />
 
       <div className="flex justify-end pt-2">
         <button

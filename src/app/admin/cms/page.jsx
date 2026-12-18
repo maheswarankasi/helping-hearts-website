@@ -12,20 +12,30 @@ import {
 } from '@/lib/cmsClient';
 import { CMS_DEFAULTS, CMS_DOC_IDS } from '@/lib/cmsDefaults';
 import { sortPrograms } from '@/lib/programs';
-import GlobalContactTab from '@/components/admin/cms/GlobalContactTab';
+import GlobalTab from '@/components/admin/cms/GlobalTab';
 import HomePageTab from '@/components/admin/cms/HomePageTab';
-import ImpactTab from '@/components/admin/cms/ImpactTab';
 import StoryTab from '@/components/admin/cms/StoryTab';
-import ProgramsManagerTab from '@/components/admin/cms/ProgramsManagerTab';
+import ProgramsPageTab from '@/components/admin/cms/ProgramsPageTab';
+import ImpactTab from '@/components/admin/cms/ImpactTab';
+import EventsPageTab from '@/components/admin/cms/EventsPageTab';
+import SheltersPageTab from '@/components/admin/cms/SheltersPageTab';
+import DonatePageTab from '@/components/admin/cms/DonatePageTab';
+import JoinUsPageTab from '@/components/admin/cms/JoinUsPageTab';
+import ContactPageTab from '@/components/admin/cms/ContactPageTab';
 import LegalPagesTab from '@/components/admin/cms/LegalPagesTab';
 
 const TABS = [
-  { id: 'global', label: 'Global & Contact', icon: 'fa-sliders' },
-  { id: 'home', label: 'Home Page', icon: 'fa-house' },
-  { id: 'impact', label: 'Our Impact', icon: 'fa-chart-column' },
+  { id: 'global', label: 'Global', icon: 'fa-sliders' },
+  { id: 'home', label: 'Home', icon: 'fa-house' },
   { id: 'story', label: 'Our Story', icon: 'fa-book-open' },
-  { id: 'programs', label: 'Programs Manager', icon: 'fa-layer-group' },
-  { id: 'legal', label: 'Legal Pages', icon: 'fa-scale-balanced' },
+  { id: 'programs', label: 'Our Programs', icon: 'fa-layer-group' },
+  { id: 'impact', label: 'Our Impact', icon: 'fa-chart-column' },
+  { id: 'events', label: 'Events', icon: 'fa-calendar-days' },
+  { id: 'shelters', label: 'Shelters', icon: 'fa-house-chimney-medical' },
+  { id: 'donate', label: 'Donate', icon: 'fa-hand-holding-heart' },
+  { id: 'join', label: 'Join Us', icon: 'fa-users' },
+  { id: 'contact', label: 'Contact', icon: 'fa-envelope' },
+  { id: 'legal', label: 'Legal', icon: 'fa-scale-balanced' },
 ];
 
 export default function AdminCmsPage() {
@@ -100,27 +110,6 @@ export default function AdminCmsPage() {
     setDirtyTabs((prev) => ({ ...prev, [tabId]: true }));
   };
 
-  const handleSaveGlobalAndContact = async () => {
-    setSavingTab('global');
-    try {
-      await Promise.all([
-        saveCmsDocClient('global', docs.global),
-        saveCmsDocClient('contact', docs.contact),
-      ]);
-      setExistingDocs((prev) => ({ ...prev, global: true, contact: true }));
-      setDirtyTabs((prev) => ({ ...prev, global: false }));
-      router.refresh();
-      showToast(
-        'success',
-        'Global settings, menus, and Contact page saved & published!'
-      );
-    } catch (err) {
-      showToast('error', err?.message || 'Could not save Global & Contact settings.');
-    } finally {
-      setSavingTab(null);
-    }
-  };
-
   const handleSaveSingleDoc = async (docId, label) => {
     setSavingTab(docId);
     try {
@@ -131,6 +120,24 @@ export default function AdminCmsPage() {
       showToast('success', `${label} saved & published live!`);
     } catch (err) {
       showToast('error', err?.message || `Could not save ${label}.`);
+    } finally {
+      setSavingTab(null);
+    }
+  };
+
+  const handleSaveDonatePage = async () => {
+    setSavingTab('donate');
+    try {
+      await Promise.all([
+        saveCmsDocClient('donate', docs.donate),
+        saveCmsDocClient('global', docs.global),
+      ]);
+      setExistingDocs((prev) => ({ ...prev, donate: true, global: true }));
+      setDirtyTabs((prev) => ({ ...prev, donate: false }));
+      router.refresh();
+      showToast('success', 'Donate Page & Fund Allocation Cards saved & published live!');
+    } catch (err) {
+      showToast('error', err?.message || 'Could not save Donate Page settings.');
     } finally {
       setSavingTab(null);
     }
@@ -187,10 +194,10 @@ export default function AdminCmsPage() {
       <div className="bg-white rounded-xl border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">
-            Website Content Manager (CMS)
+            Page-Wise Website Content Manager (CMS)
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            Edit public copy, navigation menus, Cloudinary imagery, impact stats, programs, and legal policies. Changes publish immediately while keeping Firestore reads minimal.
+            Select any public page below to edit text, upload Cloudinary photos, manage programme cards, or add and delete custom sections.
           </p>
         </div>
 
@@ -230,16 +237,16 @@ export default function AdminCmsPage() {
                   ? `${unseededDocsCount} page document(s) `
                   : ''}
                 {!programsSeeded ? 'and the default Programs list ' : ''}
-                have not been written to Firestore yet. You can edit and save any tab individually, or click &ldquo;Initialize / Seed Default Content&rdquo; to populate Firestore in one click.
+                have not been written to Firestore yet. You can edit and save any page individually, or click &ldquo;Initialize / Seed Default Content&rdquo; to populate Firestore in one click.
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <div className="bg-white rounded-xl border border-slate-200 p-1.5 overflow-x-auto">
-        <div className="flex items-center gap-1 min-w-max">
+      {/* Page-Wise Navigation Tabs */}
+      <div className="bg-white rounded-xl border border-slate-200 p-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             const isDirty = Boolean(dirtyTabs[tab.id]);
@@ -248,7 +255,7 @@ export default function AdminCmsPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                   isActive
                     ? 'bg-blue-600 text-white shadow-2xs'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -270,7 +277,7 @@ export default function AdminCmsPage() {
         </div>
       </div>
 
-      {/* Active Tab Content */}
+      {/* Active Page Editor */}
       {loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
@@ -289,12 +296,10 @@ export default function AdminCmsPage() {
       ) : (
         <div>
           {activeTab === 'global' && (
-            <GlobalContactTab
-              globalData={docs.global}
-              contactData={docs.contact}
-              onChangeGlobal={(val) => updateDocState('global', val, 'global')}
-              onChangeContact={(val) => updateDocState('contact', val, 'global')}
-              onSave={handleSaveGlobalAndContact}
+            <GlobalTab
+              data={docs.global}
+              onChange={(val) => updateDocState('global', val, 'global')}
+              onSave={() => handleSaveSingleDoc('global', 'Global Settings')}
               saving={savingTab === 'global'}
             />
           )}
@@ -308,32 +313,83 @@ export default function AdminCmsPage() {
             />
           )}
 
-          {activeTab === 'impact' && (
-            <ImpactTab
-              data={docs.impact}
-              onChange={(val) => updateDocState('impact', val, 'impact')}
-              onSave={() => handleSaveSingleDoc('impact', 'Our Impact')}
-              saving={savingTab === 'impact'}
-            />
-          )}
-
           {activeTab === 'story' && (
             <StoryTab
               data={docs.story}
               onChange={(val) => updateDocState('story', val, 'story')}
-              onSave={() => handleSaveSingleDoc('story', 'Our Story')}
+              onSave={() => handleSaveSingleDoc('story', 'Our Story Page')}
               saving={savingTab === 'story'}
             />
           )}
 
           {activeTab === 'programs' && (
-            <ProgramsManagerTab
+            <ProgramsPageTab
+              data={docs.programs}
+              onChange={(val) => updateDocState('programs', val, 'programs')}
+              onSave={() => handleSaveSingleDoc('programs', 'Our Programs Page')}
+              saving={savingTab === 'programs'}
               programs={programs}
               isSeeded={programsSeeded}
               onSaveProgram={handleSaveProgram}
               onDeleteProgram={handleDeleteProgram}
               onSeedDefaults={handleSeedDefaults}
               seeding={seeding}
+            />
+          )}
+
+          {activeTab === 'impact' && (
+            <ImpactTab
+              data={docs.impact}
+              onChange={(val) => updateDocState('impact', val, 'impact')}
+              onSave={() => handleSaveSingleDoc('impact', 'Our Impact Metrics')}
+              saving={savingTab === 'impact'}
+            />
+          )}
+
+          {activeTab === 'events' && (
+            <EventsPageTab
+              data={docs.events}
+              onChange={(val) => updateDocState('events', val, 'events')}
+              onSave={() => handleSaveSingleDoc('events', 'Events Page')}
+              saving={savingTab === 'events'}
+            />
+          )}
+
+          {activeTab === 'shelters' && (
+            <SheltersPageTab
+              data={docs.shelters}
+              onChange={(val) => updateDocState('shelters', val, 'shelters')}
+              onSave={() => handleSaveSingleDoc('shelters', 'Shelters Page')}
+              saving={savingTab === 'shelters'}
+            />
+          )}
+
+          {activeTab === 'donate' && (
+            <DonatePageTab
+              data={docs.donate}
+              globalData={docs.global}
+              onChange={(val) => updateDocState('donate', val, 'donate')}
+              onChangeGlobal={(val) => updateDocState('global', val, 'donate')}
+              onSave={handleSaveDonatePage}
+              saving={savingTab === 'donate'}
+            />
+          )}
+
+          {activeTab === 'join' && (
+            <JoinUsPageTab
+              data={docs.join}
+              onChange={(val) => updateDocState('join', val, 'join')}
+              onSave={() => handleSaveSingleDoc('join', 'Join Us Page')}
+              saving={savingTab === 'join'}
+            />
+          )}
+
+          {activeTab === 'contact' && (
+            <ContactPageTab
+              data={docs.contact}
+              onChange={(val) => updateDocState('contact', val, 'contact')}
+              onSave={() => handleSaveSingleDoc('contact', 'Contact Page')}
+              saving={savingTab === 'contact'}
             />
           )}
 

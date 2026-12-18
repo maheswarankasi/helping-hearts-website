@@ -41,7 +41,7 @@ export async function triggerCmsRevalidate(tags = [], paths = []) {
 }
 
 /**
- * Loads all 6 site_content documents for the Admin CMS in parallel (6 reads total)
+ * Loads all per-page site_content documents for the Admin CMS in parallel
  * and merges each onto its built-in defaults, tracking which docs exist in Firestore.
  */
 export async function loadAllCmsDocsClient() {
@@ -76,6 +76,36 @@ export async function loadAllCmsDocsClient() {
       }
     })
   );
+
+  // Smooth migration bridge: inherit legacy home.programsPage text into `programs` if not saved separately yet
+  if (!existingDocs.programs && data.home?.programsPage) {
+    const legacy = data.home.programsPage;
+    data.programs = {
+      ...data.programs,
+      header: {
+        ...data.programs.header,
+        ...(legacy.eyebrow ? { eyebrow: legacy.eyebrow } : {}),
+        ...(legacy.title ? { title: legacy.title } : {}),
+        ...(legacy.description ? { description: legacy.description } : {}),
+      },
+      homeless: {
+        ...data.programs.homeless,
+        ...(legacy.homelessEyebrow ? { eyebrow: legacy.homelessEyebrow } : {}),
+        ...(legacy.homelessTitle ? { title: legacy.homelessTitle } : {}),
+        ...(legacy.homelessDescription
+          ? { description: legacy.homelessDescription }
+          : {}),
+      },
+      needy: {
+        ...data.programs.needy,
+        ...(legacy.needyEyebrow ? { eyebrow: legacy.needyEyebrow } : {}),
+        ...(legacy.needyTitle ? { title: legacy.needyTitle } : {}),
+        ...(legacy.needyDescription
+          ? { description: legacy.needyDescription }
+          : {}),
+      },
+    };
+  }
 
   return { data, existingDocs };
 }

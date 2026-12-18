@@ -3,6 +3,8 @@ import PageHeader from '@/components/PageHeader';
 import SmartImage from '@/components/SmartImage';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import EmptyState from '@/components/EmptyState';
+import WhatWeDoShowcase from '@/components/WhatWeDoShowcase';
+import CustomSectionsRenderer from '@/components/CustomSectionsRenderer';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import ProgrammeCategoryTabs from '@/components/ProgrammeCategoryTabs';
@@ -15,35 +17,46 @@ import {
   getCmsPrograms,
   getHomeContent,
   getImpactContent,
+  getProgramsPageContent,
 } from '@/lib/cmsServer';
 import {
   getProgramCategories,
   matchesProgram,
   resolveProgram,
 } from '@/lib/programs';
-import { isRichEmpty } from '@/lib/richText';
+import { isRichEmpty, toPlainText } from '@/lib/richText';
 
 export const metadata = {
   title: 'Our Programs & Shelter Models | Helping Hearts NGO',
   description:
-    'From street rescue to long-term residential care, mid-term psychiatric rehabilitation, and livelihood skills, see how Helping Hearts supports homeless and needy individuals.',
+    'From street rescue and integrated healthcare to shelter rehabilitation and livelihood skills, see how Helping Hearts supports homeless and needy individuals.',
 };
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export default async function ProgramsPage() {
-  const [allShelters, allProjects, allEvents, home, impact, cmsPrograms] =
-    await Promise.all([
-      getShelters(),
-      getProjects(),
-      getEvents(),
-      getHomeContent(),
-      getImpactContent(),
-      getCmsPrograms(),
-    ]);
+  const [
+    allShelters,
+    allProjects,
+    allEvents,
+    home,
+    programsPage,
+    impact,
+    cmsPrograms,
+  ] = await Promise.all([
+    getShelters(),
+    getProjects(),
+    getEvents(),
+    getHomeContent(),
+    getProgramsPageContent(),
+    getImpactContent(),
+    getCmsPrograms(),
+  ]);
 
-  const programsPage = home.programsPage || {};
+  const header = programsPage.header || {};
+  const homelessSection = programsPage.homeless || {};
+  const needySection = programsPage.needy || {};
 
   const categories = getProgramCategories(cmsPrograms);
 
@@ -75,7 +88,6 @@ export default async function ProgramsPage() {
       customCategories.length > 0
   );
 
-  // Dynamically compute shelter tabs and counts from live programs
   const shelterTabPrograms = homelessPrograms.filter(
     (p) => p.slug !== 'emergency-care'
   );
@@ -91,11 +103,14 @@ export default async function ProgramsPage() {
   return (
     <>
       <PageHeader
-        eyebrow={programsPage.eyebrow || 'Our Programs'}
-        title={programsPage.title || 'Two Programmes, One Goal'}
-        description={programsPage.description}
+        eyebrow={header.eyebrow || 'Our Programs'}
+        title={header.title || 'Two Programmes, One Goal'}
+        description={header.description}
         breadcrumb="Our Programs"
       />
+
+      {/* Attached PDF Content: What We Do (Rescue & Helpline, Integrated Healthcare, Diet & Sanitation) */}
+      <WhatWeDoShowcase data={programsPage.whatWeDo} />
 
       {!hasAnyProgramSection && (
         <section className="py-20 bg-brand-cream dark:bg-[#081021]">
@@ -116,14 +131,14 @@ export default async function ProgramsPage() {
             <ScrollReveal variant="fade-up" className="text-center mb-12">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-softblue dark:bg-[#142342] text-brand-blue dark:text-blue-300 font-bold text-xs uppercase tracking-widest mb-6">
                 <span className="w-2 h-2 rounded-full bg-brand-red"></span>{' '}
-                {programsPage.homelessEyebrow || 'Homeless Welfare Programme'}
+                {homelessSection.eyebrow || 'Homeless Welfare Programme'}
               </div>
               <h2 className="font-heading text-3xl md:text-5xl font-black text-gray-900 dark:text-white mb-6 leading-tight">
-                {programsPage.homelessTitle || 'Welfare of Homeless People'}
+                {homelessSection.title || 'Welfare of Homeless People'}
               </h2>
-              {programsPage.homelessDescription && (
+              {homelessSection.description && (
                 <p className="text-lg text-gray-600 dark:text-slate-300 max-w-3xl mx-auto leading-relaxed">
-                  {programsPage.homelessDescription}
+                  {homelessSection.description}
                 </p>
               )}
             </ScrollReveal>
@@ -151,13 +166,36 @@ export default async function ProgramsPage() {
               className="mb-16 bg-white dark:bg-[#0f1c36] rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-sm py-10 md:py-14 px-2 sm:px-4 transition-colors"
             />
 
-            {/* Dynamic Homeless Welfare Care Pathways */}
-            <div className="space-y-16">
+            {/* How We Deliver — Compact 2x2 Care Pathway Cards */}
+            {(homelessSection.pathwaysHeading ||
+              homelessSection.pathwaysSubtitle) && (
+              <ScrollReveal variant="fade-up" className="text-center mb-10">
+                {homelessSection.pathwaysHeading && (
+                  <h3 className="font-heading text-2xl md:text-4xl font-black text-gray-900 dark:text-white mb-3">
+                    {homelessSection.pathwaysHeading}
+                  </h3>
+                )}
+                <div className="w-14 h-1.5 bg-brand-red mx-auto rounded-full mb-4"></div>
+                {homelessSection.pathwaysSubtitle && (
+                  <p className="text-base text-gray-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                    {homelessSection.pathwaysSubtitle}
+                  </p>
+                )}
+              </ScrollReveal>
+            )}
+
+            <ScrollStagger
+              className={`grid grid-cols-1 ${
+                homelessPrograms.length === 1 ? 'max-w-xl mx-auto' : 'md:grid-cols-2'
+              } gap-7`}
+            >
               {homelessPrograms.map((area, index) => {
-                const isEven = index % 2 === 0;
                 const categoryUrl = `/programs/${area.slug}`;
                 const stepLabel = area.step || String(index + 1).padStart(2, '0');
-                const summaryText = area.shortDescription || area.tagline || '';
+                const conciseSummary =
+                  area.shortDescription ||
+                  area.tagline ||
+                  toPlainText(area.description);
 
                 const linkedSheltersCount = allShelters.filter((s) =>
                   matchesProgram(s, area)
@@ -188,122 +226,84 @@ export default async function ProgramsPage() {
                 ].filter(Boolean);
 
                 return (
-                  <div
-                    key={area.id || area.slug}
-                    className={`flex flex-col ${
-                      isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'
-                    } items-center gap-10 lg:gap-14 bg-white/80 dark:bg-[#0f1c36] backdrop-blur-xs p-6 md:p-10 rounded-[2.5rem] border border-gray-100/80 dark:border-slate-800 shadow-xs hover:shadow-lg dark:hover:shadow-black/40 transition-all duration-300`}
-                  >
-                    <ScrollReveal
-                      variant={isEven ? 'fade-right' : 'fade-left'}
-                      duration={0.65}
-                      className="w-full lg:w-5/12 relative"
-                    >
+                  <ScrollStaggerItem key={area.id || area.slug} className="h-full">
+                    <article className="bg-white dark:bg-[#0f1c36] rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-xs hover:shadow-xl dark:hover:shadow-black/40 transition-all duration-300 overflow-hidden h-full flex flex-col">
                       <Link
                         href={categoryUrl}
                         aria-label={`Open ${area.title}`}
-                        className="group block relative h-64 md:h-80 rounded-[2rem] overflow-hidden shadow-xl border-4 border-white dark:border-slate-700 cursor-pointer bg-gray-100 dark:bg-[#142342]"
+                        className="group relative block h-52 w-full overflow-hidden bg-gray-100 dark:bg-[#142342]"
                       >
                         {area.image ? (
                           <SmartImage
                             src={area.image}
                             alt={area.imageAlt || area.title || ''}
                             fill
-                            sizes="(max-width: 1024px) 100vw, 480px"
+                            sizes="(max-width: 768px) 100vw, 540px"
                             className="object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-gray-300 dark:text-slate-600">
-                            <i className="fa-solid fa-hand-holding-heart text-5xl"></i>
+                            <i
+                              className={`${
+                                area.icon || 'fa-solid fa-hand-holding-heart'
+                              } text-4xl`}
+                            ></i>
                           </div>
                         )}
-                        <div className="absolute inset-0 bg-brand-blue/0 group-hover:bg-brand-blue/25 transition-colors flex items-center justify-center">
-                          <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 text-brand-blue font-bold text-xs uppercase px-4 py-2 rounded-full shadow-lg">
-                            View Details &amp; Facilities
-                          </span>
+                        <div className="absolute top-4 left-4 w-11 h-11 rounded-xl bg-brand-blue dark:bg-blue-600 text-white font-heading font-black text-base flex items-center justify-center shadow-md tabular-nums">
+                          {stepLabel}
                         </div>
                       </Link>
 
-                      <div className="absolute -top-4 -left-2 w-14 h-14 rounded-2xl bg-brand-blue dark:bg-blue-600 text-white font-heading font-black text-xl flex items-center justify-center shadow-lg tabular-nums">
-                        {stepLabel}
-                      </div>
-                    </ScrollReveal>
+                      <div className="p-6 sm:p-7 flex-1 flex flex-col">
+                        {(area.badge || area.shortTitle) && (
+                          <p className="text-xs font-bold uppercase tracking-widest text-brand-red dark:text-rose-400 mb-2">
+                            {area.badge || area.shortTitle}
+                          </p>
+                        )}
 
-                    <ScrollReveal
-                      variant={isEven ? 'fade-left' : 'fade-right'}
-                      duration={0.65}
-                      delay={0.1}
-                      className="w-full lg:w-7/12"
-                    >
-                      <h3 className="font-heading text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-4 hover:text-brand-blue dark:hover:text-blue-300 transition">
-                        <Link href={categoryUrl}>{area.title}</Link>
-                      </h3>
+                        <h3 className="font-heading text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 leading-snug hover:text-brand-blue dark:hover:text-blue-300 transition">
+                          <Link href={categoryUrl}>{area.title}</Link>
+                        </h3>
 
-                      {summaryText ? (
-                        <p className="text-gray-600 dark:text-slate-300 leading-relaxed mb-5">
-                          {summaryText}
-                        </p>
-                      ) : (
-                        <RichText
-                          value={area.description}
-                          className="text-gray-600 dark:text-slate-300 leading-relaxed mb-5"
-                        />
-                      )}
+                        {conciseSummary && (
+                          <p className="text-sm sm:text-base text-gray-600 dark:text-slate-300 leading-relaxed line-clamp-3 mb-4 grow">
+                            {conciseSummary}
+                          </p>
+                        )}
 
-                      {Array.isArray(area.services) && area.services.length > 0 && (
-                        <ul className="space-y-3 mb-6">
-                          {area.services.map((service) => (
-                            <li key={service.title} className="flex gap-3">
-                              <i className="fa-solid fa-circle-check text-brand-red dark:text-rose-400 mt-1 shrink-0"></i>
-                              <span className="text-gray-600 dark:text-slate-300">
-                                <span className="font-semibold text-gray-800 dark:text-white">
-                                  {service.title}:
-                                </span>{' '}
-                                {service.description}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      {area.beneficiaries ? (
-                        <p className="text-sm font-bold text-brand-blue dark:text-blue-300 flex items-center gap-2 mb-5">
-                          <i className="fa-solid fa-chart-simple"></i>
-                          {area.beneficiaries}
-                        </p>
-                      ) : (
-                        !isRichEmpty(area.benefits) && (
-                          <div className="text-sm font-bold text-brand-blue dark:text-blue-300 flex items-start gap-2 mb-5">
-                            <i className="fa-solid fa-chart-simple mt-1 shrink-0"></i>
-                            <RichText
-                              value={area.benefits}
-                              className="[&>p]:mb-1 [&>p:last-child]:mb-0 [&_ul]:mb-0 [&_ol]:mb-0"
-                            />
+                        {(area.beneficiaries || linkedSummary.length > 0) && (
+                          <div className="text-xs font-bold text-gray-500 dark:text-slate-400 space-y-1.5 mb-5">
+                            {area.beneficiaries && (
+                              <p className="text-brand-blue dark:text-blue-300 flex items-center gap-2">
+                                <i className="fa-solid fa-chart-simple shrink-0"></i>
+                                <span>{area.beneficiaries}</span>
+                              </p>
+                            )}
+                            {linkedSummary.length > 0 && (
+                              <p className="uppercase tracking-wider flex items-center gap-2">
+                                <i className="fa-solid fa-link text-brand-blue dark:text-blue-300 shrink-0"></i>
+                                <span>{linkedSummary.join(' · ')}</span>
+                              </p>
+                            )}
                           </div>
-                        )
-                      )}
+                        )}
 
-                      {linkedSummary.length > 0 && (
-                        <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400 mb-5 flex items-center gap-2">
-                          <i className="fa-solid fa-link text-brand-blue dark:text-blue-300"></i>
-                          <span>{linkedSummary.join(' · ')}</span>
-                        </p>
-                      )}
-
-                      <div className="pt-2">
-                        <Link
-                          href={categoryUrl}
-                          className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-brand-blue dark:bg-blue-600 text-white text-sm font-bold hover:bg-brand-red transition-all shadow-sm hover:shadow-md"
-                        >
-                          <span>Learn more</span>
-                          <i className="fa-solid fa-arrow-right text-xs pt-[2px] transition-transform group-hover:translate-x-1 shrink-0"></i>
-                        </Link>
+                        <div className="pt-4 mt-auto border-t border-gray-100 dark:border-slate-800">
+                          <Link
+                            href={categoryUrl}
+                            className="group inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-brand-blue dark:bg-blue-600 text-white text-sm font-bold hover:bg-brand-red transition-all shadow-xs"
+                          >
+                            <span>Learn More</span>
+                            <i className="fa-solid fa-arrow-right text-xs pt-[1px] transition-transform group-hover:translate-x-1 shrink-0"></i>
+                          </Link>
+                        </div>
                       </div>
-                    </ScrollReveal>
-                  </div>
+                    </article>
+                  </ScrollStaggerItem>
                 );
               })}
-            </div>
+            </ScrollStagger>
 
             {/* Link to Homeless Welfare Field Projects — only shown when projects exist */}
             {homelessProjects.length > 0 && (
@@ -344,14 +344,14 @@ export default async function ProgramsPage() {
             <ScrollReveal variant="fade-up" className="text-center mb-14">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 dark:bg-red-500/15 text-brand-red dark:text-rose-300 font-bold text-xs uppercase tracking-widest mb-6">
                 <span className="w-2 h-2 rounded-full bg-brand-blue dark:bg-blue-400"></span>{' '}
-                {programsPage.needyEyebrow || 'Public Healthcare Access'}
+                {needySection.eyebrow || 'Public Healthcare Access'}
               </div>
               <h2 className="font-heading text-3xl md:text-5xl font-black text-gray-900 dark:text-white mb-6 leading-tight">
-                {programsPage.needyTitle || 'Welfare of Needy People'}
+                {needySection.title || 'Welfare of Needy People'}
               </h2>
-              {programsPage.needyDescription && (
+              {needySection.description && (
                 <p className="text-lg text-gray-600 dark:text-slate-300 max-w-3xl mx-auto leading-relaxed">
-                  {programsPage.needyDescription}
+                  {needySection.description}
                 </p>
               )}
             </ScrollReveal>
@@ -421,7 +421,7 @@ export default async function ProgramsPage() {
                 );
               })}
 
-              {/* Dynamic Firestore Projects under Welfare of Needy People (inline only, no detail page) */}
+              {/* Dynamic Firestore Projects under Welfare of Needy People */}
               {needyProjects.map((project) => {
                 const hasBenefits = !isRichEmpty(project.benefits);
                 const linkedProgram = resolveProgram(needyPrograms, project);
@@ -607,7 +607,7 @@ export default async function ProgramsPage() {
                           href={progUrl}
                           className="group inline-flex items-center gap-2 text-sm font-bold text-brand-blue dark:text-blue-300 hover:text-brand-red dark:hover:text-rose-400 transition"
                         >
-                          <span>Learn more</span>
+                          <span>Learn More</span>
                           <i className="fa-solid fa-arrow-right text-xs pt-[2px] transition-transform group-hover:translate-x-1 shrink-0"></i>
                         </Link>
                       </div>
@@ -619,6 +619,9 @@ export default async function ProgramsPage() {
           </div>
         </section>
       ))}
+
+      {/* Custom Admin-Managed Sections on Our Programs Page */}
+      <CustomSectionsRenderer sections={programsPage.customSections} />
 
       <VolunteerCTA data={home.volunteerCta} />
     </>

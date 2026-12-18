@@ -1,7 +1,9 @@
 import PageHeader from '@/components/PageHeader';
 import EventsSection from '@/components/EventsSection';
+import CustomSectionsRenderer from '@/components/CustomSectionsRenderer';
 import VolunteerCTA from '@/components/VolunteerCTA';
 import { getEvents } from '@/lib/events';
+import { getEventsPageContent, getHomeContent } from '@/lib/cmsServer';
 
 export const metadata = {
   title: 'Events | Helping Hearts NGO',
@@ -13,26 +15,33 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export default async function EventsPage() {
-  const events = await getEvents();
+  const [events, eventsPage, home] = await Promise.all([
+    getEvents(),
+    getEventsPageContent(),
+    getHomeContent(),
+  ]);
+  const header = eventsPage.header || {};
 
   return (
     <>
       <PageHeader
-        eyebrow="Moments Together"
-        title="Our Events"
-        description="Celebrations, medical camps, and donation drives — every gathering is a step towards a kinder community."
+        eyebrow={header.eyebrow || 'Moments Together'}
+        title={header.title || 'Our Events'}
+        description={header.description}
         breadcrumb="Events"
       />
 
       <EventsSection
         events={events}
-        title="All Events"
-        subtitle="Browse through the milestones we've achieved together with our volunteers, donors, and well-wishers."
+        title={eventsPage.sectionTitle || 'All Events'}
+        subtitle={eventsPage.sectionSubtitle}
         showViewAll={false}
         className="py-20 bg-white dark:bg-[#081021] transition-colors"
       />
 
-      <VolunteerCTA />
+      <CustomSectionsRenderer sections={eventsPage.customSections} startAlt />
+
+      <VolunteerCTA data={home.volunteerCta} />
     </>
   );
 }

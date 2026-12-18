@@ -2,6 +2,7 @@
 
 import CmsSectionCard, { cmsInputCls, cmsLabelCls } from './CmsSectionCard';
 import CmsImageUploader from './CmsImageUploader';
+import CustomSectionsEditor from './CustomSectionsEditor';
 import { extractYoutubeId } from '@/lib/cmsDefaults';
 
 export default function HomePageTab({ data, onChange, onSave, saving }) {
@@ -9,7 +10,6 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
   const cards = Array.isArray(data.impactCards) ? data.impactCards : [];
   const motto = data.motto || {};
   const teaser = data.programsTeaser || {};
-  const programsPage = data.programsPage || {};
   const video = data.video || {};
   const cta = data.volunteerCta || {};
 
@@ -18,8 +18,6 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
   const updateMotto = (patch) => update({ motto: { ...motto, ...patch } });
   const updateTeaser = (patch) =>
     update({ programsTeaser: { ...teaser, ...patch } });
-  const updateProgramsPage = (patch) =>
-    update({ programsPage: { ...programsPage, ...patch } });
   const updateVideo = (patch) => update({ video: { ...video, ...patch } });
   const updateCta = (patch) => update({ volunteerCta: { ...cta, ...patch } });
 
@@ -314,14 +312,14 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
         </div>
       </CmsSectionCard>
 
-      {/* Programs Teaser & Programs Page Overview */}
+      {/* Home Programs Teaser */}
       <CmsSectionCard
-        title="What We Do (Programs Teaser & Overview)"
-        description="Controls the homepage Programs Teaser and the introductory headers on /programs."
+        title="Home Programs Teaser Section"
+        description="Controls the homepage Programs preview block. (Full /programs page copy & PDF verticals are under the Our Programs tab.)"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <label className={cmsLabelCls}>Home Section Eyebrow</label>
+            <label className={cmsLabelCls}>Section Eyebrow</label>
             <input
               type="text"
               value={teaser.eyebrow || ''}
@@ -330,7 +328,7 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
             />
           </div>
           <div>
-            <label className={cmsLabelCls}>Home Section Title</label>
+            <label className={cmsLabelCls}>Section Title</label>
             <input
               type="text"
               value={teaser.title || ''}
@@ -339,26 +337,22 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
             />
           </div>
           <div>
-            <label className={cmsLabelCls}>Homeless Welfare Title</label>
+            <label className={cmsLabelCls}>Homeless Welfare Card Title</label>
             <input
               type="text"
               value={teaser.homelessTitle || ''}
-              onChange={(e) => {
-                updateTeaser({ homelessTitle: e.target.value });
-                updateProgramsPage({ homelessTitle: e.target.value });
-              }}
+              onChange={(e) =>
+                updateTeaser({ homelessTitle: e.target.value })
+              }
               className={cmsInputCls}
             />
           </div>
           <div>
-            <label className={cmsLabelCls}>Needy Welfare Title</label>
+            <label className={cmsLabelCls}>Needy Welfare Card Title</label>
             <input
               type="text"
               value={teaser.needyTitle || ''}
-              onChange={(e) => {
-                updateTeaser({ needyTitle: e.target.value });
-                updateProgramsPage({ needyTitle: e.target.value });
-              }}
+              onChange={(e) => updateTeaser({ needyTitle: e.target.value })}
               className={cmsInputCls}
             />
           </div>
@@ -367,10 +361,9 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
             <textarea
               rows={3}
               value={teaser.homelessDescription || ''}
-              onChange={(e) => {
-                updateTeaser({ homelessDescription: e.target.value });
-                updateProgramsPage({ homelessDescription: e.target.value });
-              }}
+              onChange={(e) =>
+                updateTeaser({ homelessDescription: e.target.value })
+              }
               className={cmsInputCls}
             />
           </div>
@@ -379,38 +372,8 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
             <textarea
               rows={3}
               value={teaser.needyDescription || ''}
-              onChange={(e) => {
-                updateTeaser({ needyDescription: e.target.value });
-                updateProgramsPage({ needyDescription: e.target.value });
-              }}
-              className={cmsInputCls}
-            />
-          </div>
-          <div>
-            <label className={cmsLabelCls}>/programs Page Title</label>
-            <input
-              type="text"
-              value={programsPage.title || ''}
-              onChange={(e) => updateProgramsPage({ title: e.target.value })}
-              className={cmsInputCls}
-            />
-          </div>
-          <div>
-            <label className={cmsLabelCls}>/programs Page Eyebrow</label>
-            <input
-              type="text"
-              value={programsPage.eyebrow || ''}
-              onChange={(e) => updateProgramsPage({ eyebrow: e.target.value })}
-              className={cmsInputCls}
-            />
-          </div>
-          <div className="md:col-span-2">
-            <label className={cmsLabelCls}>/programs Page Intro Description</label>
-            <textarea
-              rows={2}
-              value={programsPage.description || ''}
               onChange={(e) =>
-                updateProgramsPage({ description: e.target.value })
+                updateTeaser({ needyDescription: e.target.value })
               }
               className={cmsInputCls}
             />
@@ -446,7 +409,10 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
             />
             {parsedYoutubeId && (
               <p className="text-[11px] text-slate-500 mt-1">
-                Active video ID: <span className="font-mono font-semibold text-slate-700">{parsedYoutubeId}</span>
+                Active video ID:{' '}
+                <span className="font-mono font-semibold text-slate-700">
+                  {parsedYoutubeId}
+                </span>
               </p>
             )}
           </div>
@@ -462,10 +428,18 @@ export default function HomePageTab({ data, onChange, onSave, saving }) {
         </div>
       </CmsSectionCard>
 
+      {/* Custom Dynamic Sections on Home Page */}
+      <CustomSectionsEditor
+        sections={data.customSections}
+        onChange={(customSections) => update({ customSections })}
+        folder="HelpingHearts/CMS/Home"
+        pageLabel="the Home page"
+      />
+
       {/* Volunteer & Donate CTA Banner */}
       <CmsSectionCard
         title="Volunteer & Donate CTA Banner"
-        description="Closing call-to-action banner shown on Home, Our Story, and Programs pages."
+        description="Shared closing call-to-action banner shown on Home, Our Story, Our Programs, Events, and Shelters pages."
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>

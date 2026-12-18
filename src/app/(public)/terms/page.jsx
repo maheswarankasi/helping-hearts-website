@@ -1,5 +1,6 @@
 import PageHeader from '@/components/PageHeader';
 import LegalDocument from '@/components/LegalDocument';
+import CustomSectionsRenderer from '@/components/CustomSectionsRenderer';
 import { getGlobalContent, getLegalContent } from '@/lib/cmsServer';
 
 export const metadata = {
@@ -33,6 +34,7 @@ export default async function TermsPage() {
         richBody={doc.richBody}
         globalConfig={globalConfig}
       />
+      <CustomSectionsRenderer sections={legal.customSections} />
     </>
   );
 }

@@ -20,8 +20,13 @@ import { fromPlainText } from './richText';
 export const CMS_DOC_IDS = [
   'global',
   'home',
+  'programs',
   'impact',
   'story',
+  'events',
+  'shelters',
+  'donate',
+  'join',
   'contact',
   'legal',
 ];
@@ -29,11 +34,15 @@ export const CMS_DOC_IDS = [
 export const CMS_TAGS = {
   global: 'cms-global',
   home: 'cms-home',
+  programs: 'cms-programs',
   impact: 'cms-impact',
   story: 'cms-story',
+  events: 'cms-events',
+  shelters: 'cms-shelters',
+  donate: 'cms-donate',
+  join: 'cms-join',
   contact: 'cms-contact',
   legal: 'cms-legal',
-  programs: 'cms-programs',
 };
 
 const DEFAULT_FOOTER_LINKS = [
@@ -156,6 +165,108 @@ export const DEFAULT_HOME = {
     secondaryCtaLabel: 'Donate Us',
     secondaryCtaHref: '/donate',
   },
+  customSections: [],
+};
+
+export const DEFAULT_PROGRAMS_PAGE = {
+  header: {
+    eyebrow: programsOverview.eyebrow,
+    title: programsOverview.title,
+    description: programsOverview.description,
+  },
+  whatWeDo: {
+    eyebrow: 'How We Serve Every Day',
+    title: 'What We Do',
+    subtitle:
+      'Three frontline operational pillars guiding every street rescue, hospital visit, and daily care routine across our homes.',
+    rescueHelpline: {
+      tabLabel: 'Rescue & Helpline',
+      stepLabel: '01',
+      title: 'Rescue & Helpline',
+      headline: 'Every Life Deserves Care, Dignity and Shelter',
+      paragraphs: [
+        'We are committed to supporting homeless, abandoned, destitute, elderly, and vulnerable individuals in and around Coimbatore District.',
+        'Many people living on the streets are in urgent need of food, medical attention, emotional support, rehabilitation, and safe shelter. Through our rescue and support initiatives, we aim to connect these individuals with the care and assistance they deserve.',
+      ],
+      helpHeading: 'How You Can Help',
+      helpDescription:
+        'If you come across a homeless or helpless person in need of assistance, please inform Helping Hearts. Share their location and basic details so that the appropriate support and rescue assistance can be coordinated.',
+      focusHeading: 'Our efforts focus on:',
+      focusPoints: [
+        'Identifying and rescuing homeless and abandoned individuals.',
+        'Coordinating medical assistance and emergency support.',
+        'Facilitating food, clothing, and essential supplies.',
+        'Connecting vulnerable individuals with safe shelter and rehabilitation services.',
+        'Supporting elderly people and individuals in distress.',
+      ],
+      helplineLabel: 'Emergency Helpline Number',
+      helplineNumber: '+91 6374 713 767',
+      quote: '“Be the Reason Someone Finds Hope”',
+      closingNote:
+        'Your timely information and support can make a life-changing difference. If you notice someone living on the streets without basic necessities or in a vulnerable condition, do not ignore them.',
+      impactTitle: 'IMPACT',
+      impactRows: [
+        { id: 'fy-23-24', period: 'FY 23-24', count: '176' },
+        { id: 'fy-24-25', period: 'FY 24-25', count: '1,246' },
+        { id: 'fy-25-26', period: 'FY 25-26', count: '265' },
+      ],
+      impactTotalLabel: 'TOTAL',
+      impactTotalValue: '1,687',
+      photos: [
+        { id: 'rh-photo-1', url: '', caption: 'Street Rescue & Helpline Response' },
+        { id: 'rh-photo-2', url: '', caption: 'Coordinating Emergency Care & Shelter' },
+      ],
+    },
+    integratedHealthcare: {
+      tabLabel: 'Integrated Healthcare',
+      stepLabel: '02',
+      title: 'Integrated Healthcare',
+      headline: 'Continuous Hospital Care with Dignity & Respect',
+      paragraphs: [
+        'Helping Hearts is committed to providing continuous healthcare support to homeless and vulnerable individuals. Our Integrated Healthcare Team regularly accompanies beneficiaries to hospitals for Master Health Check-ups, medical consultations, health reviews, and follow-up treatments.',
+        'We coordinate with doctors and healthcare institutions to ensure timely diagnosis, appropriate treatment, medication monitoring, and continuous health assessments.',
+        'Our mission is to bridge the healthcare gap by ensuring that every individual receives quality medical care with dignity, compassion, and respect.',
+      ],
+      statValue: '462',
+      statLabel: 'Hospital Visits Facilitated',
+      statPeriod: 'From April 2026 to December',
+      statHighlightText:
+        'Our Integrated Healthcare Team has facilitated 462 hospital visits from April 2026 to December.',
+      photos: [
+        { id: 'ih-photo-1', url: '', caption: 'Hospital Accompaniment & Health Check-ups' },
+      ],
+    },
+    dietSanitation: {
+      tabLabel: 'Diet & Sanitation',
+      stepLabel: '03',
+      title: 'Diet & Sanitation',
+      headline: 'Nourishment, Safe Water & Hygienic Living',
+      paragraphs: [
+        'Our team is committed to ensuring proper nutrition, personal hygiene and a clean-living environment for homeless and vulnerable individuals across our shelters. We provide nutritious meals, safe drinking water and essential hygiene facilities while maintaining clean surroundings, hygienic washrooms and proper sanitation practices.',
+        'Our aim is to prevent illness, promote healthy living and ensure that every individual lives with dignity, care and respect.',
+      ],
+      quote: '“Nourishing Lives, Promoting Hygiene, Restoring Dignity.”',
+      photos: [
+        { id: 'ds-photo-1', url: '', caption: 'Daily Nutritious Shelter Meals' },
+        { id: 'ds-photo-2', url: '', caption: 'Clean Drinking Water & Hygiene Care' },
+        { id: 'ds-photo-3', url: '', caption: 'Clean Living Environment & Sanitation' },
+      ],
+    },
+  },
+  homeless: {
+    eyebrow: 'Homeless Welfare Programme',
+    title: homelessWelfareProgram.title,
+    description: homelessWelfareProgram.description,
+    pathwaysHeading: 'How We Deliver',
+    pathwaysSubtitle:
+      'Four focused care pathways supporting homeless and vulnerable individuals from crisis rescue through dignified independent living.',
+  },
+  needy: {
+    eyebrow: 'Public Healthcare Access',
+    title: needyWelfareProgram.title,
+    description: needyWelfareProgram.description,
+  },
+  customSections: [],
 };
 
 export const DEFAULT_IMPACT = {
@@ -250,6 +361,175 @@ export const DEFAULT_STORY = {
   ],
   ctaLabel: 'Become a Volunteer',
   ctaHref: '/join-us',
+  customSections: [],
+};
+
+export const DEFAULT_EVENTS_PAGE = {
+  header: {
+    eyebrow: 'Moments Together',
+    title: 'Our Events',
+    description:
+      'Celebrations, medical camps, and donation drives — every gathering is a step towards a kinder community.',
+  },
+  sectionTitle: 'All Events',
+  sectionSubtitle:
+    "Browse through the milestones we've achieved together with our volunteers, donors, and well-wishers.",
+  customSections: [],
+};
+
+export const DEFAULT_SHELTERS_PAGE = {
+  header: {
+    eyebrow: 'Homes of Hope',
+    title: 'Our Care Shelters',
+    description:
+      'Discover the safe havens we operate. Each shelter is designed to provide care, comfort, and a loving environment for those who need it most.',
+  },
+  sectionTitle: 'Every Home Tells a Story',
+  sectionSubtitle:
+    'Dedicated staff, warm meals, and round-the-clock care across all of our locations in and around Coimbatore.',
+  customSections: [],
+};
+
+export const DEFAULT_DONATE_PAGE = {
+  header: {
+    eyebrow: 'Every Rupee Counts',
+    title: 'Donate Us',
+    description:
+      'Love you give might help somebody live. Your gift pays for street rescues, the running of our shelters, and healthcare that reaches families who cannot afford it.',
+  },
+  readyCard: {
+    title: 'Ready to make a difference?',
+    description:
+      'Donating takes under a minute. Share a few details, scan our UPI QR code, and your gift goes straight into the work, no middlemen, no processing fees taken out.',
+    securityNote:
+      'No payment gateway, no card details and you pay directly from your own UPI app.',
+  },
+  allocationsTitle: 'Where Your Money Goes',
+  allocationsSubtitle:
+    'We keep administration lean so that the overwhelming majority of every donation reaches our residents directly.',
+  howItWorksTitle: 'How Donating Works',
+  steps: [
+    {
+      id: 'dstep-1',
+      number: '01',
+      title: 'Share your details',
+      description:
+        'Click Donate Now and fill in your name, contact, and the amount. This lets us issue your receipt.',
+    },
+    {
+      id: 'dstep-2',
+      number: '02',
+      title: 'Scan our QR code',
+      description:
+        'We show you our UPI QR code. Scan it with Google Pay, PhonePe, Paytm, or any UPI app and pay directly.',
+    },
+    {
+      id: 'dstep-3',
+      number: '03',
+      title: 'Send us the reference',
+      description:
+        'Share the payment screenshot or UPI reference with our office so we can confirm it against our statement.',
+    },
+    {
+      id: 'dstep-4',
+      number: '04',
+      title: 'Receive your receipt',
+      description:
+        'Once confirmed, we email your receipt and tell you where your gift went.',
+    },
+  ],
+  safetyHeading: 'Please donate safely',
+  closingCta: {
+    titlePrefix: 'Give what you can,',
+    titleHighlight: 'today.',
+    description:
+      'No amount is too small. Since 2009 this work has been kept going by ordinary people who each gave a little, and by volunteers who gave their time.',
+    primaryLabel: 'Donate Now',
+    secondaryLabel: 'Volunteer Instead',
+    secondaryHref: '/join-us',
+  },
+  customSections: [],
+};
+
+export const DEFAULT_JOIN_PAGE = {
+  header: {
+    eyebrow: 'Become a Volunteer',
+    title: 'Join Us',
+    description:
+      "Our team's greatest strength is the consistent support and untiring efforts of the youth. Whatever you can offer — an hour a month or a skill we badly need — there is a place for you here.",
+  },
+  reasons: [
+    {
+      id: 'reason-1',
+      icon: 'fa-solid fa-users-rays',
+      title: 'Students Started This',
+      description: `Helping Hearts was begun in ${FOUNDED_YEAR} by engineering students who decided life was more than academics. Young volunteers are still our greatest strength.`,
+    },
+    {
+      id: 'reason-2',
+      icon: 'fa-solid fa-hand-holding-heart',
+      title: 'Be There On the Ground',
+      description:
+        'Join a street rescue drive, help at a health camp, spend an afternoon with our residents. This is hands-on work, not paperwork.',
+    },
+    {
+      id: 'reason-3',
+      icon: 'fa-solid fa-graduation-cap',
+      title: 'Share Any Skill',
+      description:
+        'Medical, photography, accounts, driving, cooking, social media — we extend our support to any cause, so almost any skill finds a use.',
+    },
+  ],
+  howItWorksTitle: 'How It Works',
+  howItWorksSubtitle:
+    'We keep the process simple, but we do take safeguarding seriously — our residents depend on it.',
+  steps: [
+    {
+      id: 'jstep-1',
+      number: '01',
+      title: 'Fill in the form',
+      description:
+        'Tell us who you are, how you would like to help, and when you are free.',
+    },
+    {
+      id: 'jstep-2',
+      number: '02',
+      title: 'We call you',
+      description:
+        'A coordinator gets in touch to understand your interests and answer your questions.',
+    },
+    {
+      id: 'jstep-3',
+      number: '03',
+      title: 'Visit and induct',
+      description:
+        'Come and see a home, meet the staff, and go through our code of conduct and safeguarding practices.',
+    },
+    {
+      id: 'jstep-4',
+      number: '04',
+      title: 'Start volunteering',
+      description:
+        'We match you to a home and a schedule that works for both sides.',
+    },
+  ],
+  formHeading: 'Volunteer Sign-Up',
+  formSubtitle:
+    'Fill this in and a coordinator will contact you. There is no obligation, and you can change your mind at any point.',
+  goodToKnowTitle: 'Good to know',
+  goodToKnowPoints: [
+    'Volunteering with us is unpaid and entirely voluntary.',
+    'You must be 18 or older to volunteer on our premises.',
+    'Photographing or filming residents needs our written permission, every time.',
+  ],
+  talkBoxTitle: 'Rather talk first?',
+  talkBoxDescription:
+    'Call us during office hours and ask anything — there is no form to fill in before you do.',
+  giveBoxTitle: 'Prefer to give instead?',
+  giveBoxDescription:
+    'If time is tight, a donation goes just as far. It funds street rescues, our shelters, and our health camps.',
+  giveBoxCtaLabel: 'Donate Us',
+  customSections: [],
 };
 
 export const DEFAULT_CONTACT = {
@@ -271,6 +551,7 @@ export const DEFAULT_CONTACT = {
     heading: 'Follow Our Journey',
     description: 'See daily updates from our shelters and events.',
   },
+  customSections: [],
 };
 
 export const DEFAULT_PRIVACY_SECTIONS = [
@@ -466,6 +747,7 @@ export const DEFAULT_LEGAL = {
     sections: DEFAULT_TERMS_SECTIONS,
     richBody: null,
   },
+  customSections: [],
 };
 
 /**
@@ -581,8 +863,13 @@ export const DEFAULT_PROGRAMS = [
 export const CMS_DEFAULTS = {
   global: DEFAULT_GLOBAL,
   home: DEFAULT_HOME,
+  programs: DEFAULT_PROGRAMS_PAGE,
   impact: DEFAULT_IMPACT,
   story: DEFAULT_STORY,
+  events: DEFAULT_EVENTS_PAGE,
+  shelters: DEFAULT_SHELTERS_PAGE,
+  donate: DEFAULT_DONATE_PAGE,
+  join: DEFAULT_JOIN_PAGE,
   contact: DEFAULT_CONTACT,
   legal: DEFAULT_LEGAL,
 };

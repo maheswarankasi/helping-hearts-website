@@ -2,6 +2,7 @@
 
 import CmsSectionCard, { cmsInputCls, cmsLabelCls } from './CmsSectionCard';
 import CmsImageUploader from './CmsImageUploader';
+import CustomSectionsEditor from './CustomSectionsEditor';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 
 export default function StoryTab({ data, onChange, onSave, saving }) {
@@ -409,6 +410,45 @@ export default function StoryTab({ data, onChange, onSave, saving }) {
           </button>
         }
       >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+          <div>
+            <label className={cmsLabelCls}>Work Breakdown Title</label>
+            <input
+              type="text"
+              value={data.workSectionTitle || ''}
+              onChange={(e) => update({ workSectionTitle: e.target.value })}
+              className={cmsInputCls}
+            />
+          </div>
+          <div>
+            <label className={cmsLabelCls}>Values Section Heading</label>
+            <input
+              type="text"
+              value={data.valuesTitle || ''}
+              onChange={(e) => update({ valuesTitle: e.target.value })}
+              className={cmsInputCls}
+            />
+          </div>
+          <div>
+            <label className={cmsLabelCls}>Bottom CTA Label</label>
+            <input
+              type="text"
+              value={data.ctaLabel || ''}
+              onChange={(e) => update({ ctaLabel: e.target.value })}
+              className={cmsInputCls}
+            />
+          </div>
+          <div>
+            <label className={cmsLabelCls}>Bottom CTA Link</label>
+            <input
+              type="text"
+              value={data.ctaHref || ''}
+              onChange={(e) => update({ ctaHref: e.target.value })}
+              className={cmsInputCls}
+            />
+          </div>
+        </div>
+
         <div className="space-y-4">
           {values.map((val, idx) => (
             <div
@@ -457,6 +497,13 @@ export default function StoryTab({ data, onChange, onSave, saving }) {
           ))}
         </div>
       </CmsSectionCard>
+
+      <CustomSectionsEditor
+        sections={data.customSections}
+        onChange={(customSections) => update({ customSections })}
+        folder="HelpingHearts/CMS/Story"
+        pageLabel="the Our Story page"
+      />
 
       <div className="flex justify-end pt-2">
         <button
