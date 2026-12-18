@@ -6,10 +6,11 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from 'react';
 
 export const THEME_STORAGE_KEY = 'hh-theme';
+const THEME_CHANGE_EVENT = 'hh-theme-change';
 
 const ThemeContext = createContext({
   theme: 'light',
@@ -29,54 +30,73 @@ function readStoredTheme() {
   }
 }
 
+function getServerThemeSnapshot() {
+  return 'light';
+}
+
+function subscribeTheme(onStoreChange) {
+  if (typeof window === 'undefined') return () => {};
+
+  const onStorage = (event) => {
+    if (event.key === null || event.key === THEME_STORAGE_KEY) {
+      onStoreChange();
+    }
+  };
+  const onLocalChange = () => onStoreChange();
+
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(THEME_CHANGE_EVENT, onLocalChange);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(THEME_CHANGE_EVENT, onLocalChange);
+  };
+}
+
+function subscribeHydrated() {
+  return () => {};
+}
+
 function applyThemeClass(nextTheme) {
   if (typeof document === 'undefined') return;
   document.documentElement.classList.toggle('dark', nextTheme === 'dark');
 }
 
+function persistTheme(nextTheme) {
+  const normalized = nextTheme === 'dark' ? 'dark' : 'light';
+  applyThemeClass(normalized);
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
+  } catch {
+    // Ignore storage write errors in restricted browsing modes
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+  }
+}
+
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState('light');
-  const [mounted, setMounted] = useState(false);
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    readStoredTheme,
+    getServerThemeSnapshot
+  );
+  const mounted = useSyncExternalStore(
+    subscribeHydrated,
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
-    const initial = readStoredTheme();
-    setThemeState(initial);
-    applyThemeClass(initial);
-    setMounted(true);
-
-    const onStorage = (event) => {
-      if (event.key !== THEME_STORAGE_KEY) return;
-      const synced = event.newValue === 'dark' ? 'dark' : 'light';
-      setThemeState(synced);
-      applyThemeClass(synced);
-    };
-
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+    applyThemeClass(theme);
+  }, [theme]);
 
   const setTheme = useCallback((next) => {
-    const normalized = next === 'dark' ? 'dark' : 'light';
-    setThemeState(normalized);
-    applyThemeClass(normalized);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
-    } catch {
-      // Ignore storage write errors in restricted browsing modes
-    }
+    persistTheme(next);
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const next = current === 'dark' ? 'light' : 'dark';
-      applyThemeClass(next);
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch {
-        // Ignore storage write errors in restricted browsing modes
-      }
-      return next;
-    });
+    const current = readStoredTheme();
+    persistTheme(current === 'dark' ? 'light' : 'dark');
   }, []);
 
   const value = useMemo(

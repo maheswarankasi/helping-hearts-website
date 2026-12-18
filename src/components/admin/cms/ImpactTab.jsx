@@ -72,7 +72,7 @@ export default function ImpactTab({ data, onChange, onSave, saving }) {
       {/* Year-Wise Our Impact Table */}
       <CmsSectionCard
         title="Year-Wise Our Impact Statistics"
-        description="Displayed across the Home, Our Story, and Donate pages. Add, edit, reorder, or remove yearly figures."
+        description="Displayed across the Home, Our Programs, Our Story, and Donate pages. Add, edit, reorder, or remove yearly figures."
         actions={
           <button
             type="button"

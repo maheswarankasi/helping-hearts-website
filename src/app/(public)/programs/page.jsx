@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
 import ProgrammeCategoryTabs from '@/components/ProgrammeCategoryTabs';
+import ImpactStats from '@/components/ImpactStats';
 import RichText from '@/components/RichText';
 import { getShelters } from '@/lib/shelters';
 import { getProjects } from '@/lib/projects';
@@ -43,18 +44,6 @@ export default async function ProgramsPage() {
     ]);
 
   const programsPage = home.programsPage || {};
-  const rescueBreakdown = impact.rescueBreakdown || {
-    total: '',
-    label: 'Rescued From Streets',
-    detail: '',
-    byGender: [],
-    byCategory: [],
-  };
-  const rescueItems = [
-    ...(Array.isArray(rescueBreakdown.byGender) ? rescueBreakdown.byGender : []),
-    ...(Array.isArray(rescueBreakdown.byCategory) ? rescueBreakdown.byCategory : []),
-  ].filter((item) => item && (item.value || item.label));
-  const showRescueBreakdown = Boolean(rescueBreakdown.total || rescueItems.length > 0);
 
   const categories = getProgramCategories(cmsPrograms);
 
@@ -154,44 +143,13 @@ export default async function ProgramsPage() {
               </ScrollReveal>
             )}
 
-            {/* Rescue breakdown */}
-            {showRescueBreakdown && (
-              <ScrollReveal variant="zoom-in" duration={0.65} className="mb-16">
-                <div className="bg-white dark:bg-[#0f1c36] rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-sm p-8 md:p-10">
-                  <div className="flex flex-col md:flex-row md:items-center gap-8">
-                    {rescueBreakdown.total && (
-                      <div className="shrink-0 text-center md:text-left md:border-r md:border-gray-100 dark:md:border-slate-800 md:pr-10">
-                        <p className="font-heading font-black text-5xl text-brand-blue dark:text-blue-300 leading-none tabular-nums">
-                          {rescueBreakdown.total}
-                        </p>
-                        <p className="text-sm text-gray-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-2">
-                          {rescueBreakdown.label || 'Rescued From Streets'}
-                        </p>
-                      </div>
-                    )}
-                    {rescueItems.length > 0 && (
-                      <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-6">
-                        {rescueItems.map((item) => (
-                          <div key={item.label} className="text-center sm:text-left">
-                            <p className="font-heading font-black text-2xl text-gray-900 dark:text-white tabular-nums">
-                              {item.value}
-                            </p>
-                            <p className="text-xs text-gray-500 dark:text-slate-400 font-semibold uppercase tracking-wide mt-1">
-                              {item.label}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  {rescueBreakdown.detail && (
-                    <p className="text-sm text-gray-400 dark:text-slate-400 mt-6">
-                      {rescueBreakdown.detail}
-                    </p>
-                  )}
-                </div>
-              </ScrollReveal>
-            )}
+            {/* Impact section synced from site_content/impact (same as Home page) */}
+            <ImpactStats
+              stats={impact.stats}
+              title={impact.title}
+              subtitle={impact.subtitle}
+              className="mb-16 bg-white dark:bg-[#0f1c36] rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-sm py-10 md:py-14 px-2 sm:px-4 transition-colors"
+            />
 
             {/* Dynamic Homeless Welfare Care Pathways */}
             <div className="space-y-16">
