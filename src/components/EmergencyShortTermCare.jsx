@@ -92,7 +92,7 @@ export default function EmergencyShortTermCare({
               className="group inline-flex items-center gap-2 text-sm font-bold text-gray-600 dark:text-slate-300 hover:text-brand-blue dark:hover:text-blue-300 transition-colors"
             >
               <i className="fa-solid fa-arrow-left text-xs transition-transform group-hover:-translate-x-1 shrink-0"></i>
-              <span>Back to Programmes Overview</span>
+              <span>Back to Programs</span>
             </Link>
 
             {(helpline.phone || helpline.altPhone) && (
@@ -518,8 +518,8 @@ export default function EmergencyShortTermCare({
                   href="/programs"
                   className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-bold border border-white/20 transition-colors"
                 >
-                  <i className="fa-solid fa-layer-group text-xs pt-[2px] shrink-0"></i>
-                  <span>All Programmes</span>
+                  <i className="fa-solid fa-arrow-left text-xs transition-transform group-hover:-translate-x-1 shrink-0"></i>
+                  <span>Back to Programs</span>
                 </Link>
               </div>
             </div>

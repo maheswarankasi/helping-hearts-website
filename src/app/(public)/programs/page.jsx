@@ -7,7 +7,6 @@ import WhatWeDoShowcase from '@/components/WhatWeDoShowcase';
 import CustomSectionsRenderer from '@/components/CustomSectionsRenderer';
 import ScrollReveal from '@/components/animations/ScrollReveal';
 import { ScrollStagger, ScrollStaggerItem } from '@/components/animations/ScrollStagger';
-import ProgrammeCategoryTabs from '@/components/ProgrammeCategoryTabs';
 import ImpactStats from '@/components/ImpactStats';
 import RichText from '@/components/RichText';
 import { getShelters } from '@/lib/shelters';
@@ -88,16 +87,6 @@ export default async function ProgramsPage() {
       customCategories.length > 0
   );
 
-  const shelterTabPrograms = homelessPrograms.filter(
-    (p) => p.slug !== 'emergency-care'
-  );
-  const shelterCounts = Object.fromEntries(
-    cmsPrograms.map((prog) => [
-      prog.id,
-      allShelters.filter((s) => matchesProgram(s, prog)).length,
-    ])
-  );
-
   const totalNeedyCards = needyPrograms.length + needyProjects.length;
 
   return (
@@ -111,6 +100,13 @@ export default async function ProgramsPage() {
 
       {/* Attached PDF Content: What We Do (Rescue & Helpline, Integrated Healthcare, Diet & Sanitation) */}
       <WhatWeDoShowcase data={programsPage.whatWeDo} />
+
+      {/* Our Impact So Far — standalone band directly above Welfare of Homeless People */}
+      <ImpactStats
+        stats={impact.stats}
+        title={impact.title}
+        subtitle={impact.subtitle}
+      />
 
       {!hasAnyProgramSection && (
         <section className="py-20 bg-brand-cream dark:bg-[#081021]">
@@ -142,29 +138,6 @@ export default async function ProgramsPage() {
                 </p>
               )}
             </ScrollReveal>
-
-            {/* Dynamic Shelter Categories Quick Switcher Tabs */}
-            {shelterTabPrograms.length > 0 && (
-              <ScrollReveal variant="fade-up" className="mb-14">
-                <div className="text-center mb-3">
-                  <p className="text-xs font-bold text-gray-400 dark:text-slate-400 uppercase tracking-widest">
-                    Our Shelter Categories — Click to view facilities &amp; impact
-                  </p>
-                </div>
-                <ProgrammeCategoryTabs
-                  programs={shelterTabPrograms}
-                  shelterCounts={shelterCounts}
-                />
-              </ScrollReveal>
-            )}
-
-            {/* Impact section synced from site_content/impact (same as Home page) */}
-            <ImpactStats
-              stats={impact.stats}
-              title={impact.title}
-              subtitle={impact.subtitle}
-              className="mb-16 bg-white dark:bg-[#0f1c36] rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-sm py-10 md:py-14 px-2 sm:px-4 transition-colors"
-            />
 
             {/* How We Deliver — Compact 2x2 Care Pathway Cards */}
             {(homelessSection.pathwaysHeading ||

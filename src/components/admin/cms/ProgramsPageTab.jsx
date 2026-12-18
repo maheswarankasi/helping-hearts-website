@@ -172,10 +172,6 @@ export default function ProgramsPageTab({
     update({ homeless: { ...homeless, ...patch } });
   const updateNeedy = (patch) => update({ needy: { ...needy, ...patch } });
 
-  const rescueImpactRows = Array.isArray(rescue.impactRows)
-    ? rescue.impactRows
-    : [];
-
   return (
     <div className="space-y-6">
       {/* Sub-Navigation: Page Content vs Program Cards */}
@@ -450,113 +446,6 @@ export default function ProgramsPageTab({
                       className={cmsInputCls}
                     />
                   </div>
-                </div>
-
-                {/* FY Impact Breakdown Table */}
-                <div className="pt-4 border-t border-slate-100 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className={cmsLabelCls}>
-                      Rescue Impact Table (FY Beneficiary Counts)
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateRescue({
-                          impactRows: [
-                            ...rescueImpactRows,
-                            {
-                              id: `fy-${Date.now()}`,
-                              period: 'FY 26-27',
-                              count: '0',
-                            },
-                          ],
-                        })
-                      }
-                      className="text-xs font-semibold text-blue-600 hover:underline"
-                    >
-                      + Add FY Row
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-2">
-                    <div>
-                      <label className={cmsLabelCls}>Table Heading</label>
-                      <input
-                        type="text"
-                        value={rescue.impactTitle || ''}
-                        onChange={(e) =>
-                          updateRescue({ impactTitle: e.target.value })
-                        }
-                        className={cmsInputCls}
-                      />
-                    </div>
-                    <div>
-                      <label className={cmsLabelCls}>Total Row Label</label>
-                      <input
-                        type="text"
-                        value={rescue.impactTotalLabel || ''}
-                        onChange={(e) =>
-                          updateRescue({ impactTotalLabel: e.target.value })
-                        }
-                        className={cmsInputCls}
-                      />
-                    </div>
-                    <div>
-                      <label className={cmsLabelCls}>Total Beneficiaries</label>
-                      <input
-                        type="text"
-                        value={rescue.impactTotalValue || ''}
-                        onChange={(e) =>
-                          updateRescue({ impactTotalValue: e.target.value })
-                        }
-                        className={`${cmsInputCls} tabular-nums font-bold`}
-                      />
-                    </div>
-                  </div>
-
-                  {rescueImpactRows.map((row, idx) => (
-                    <div key={row.id || idx} className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={row.period || ''}
-                        onChange={(e) =>
-                          updateRescue({
-                            impactRows: rescueImpactRows.map((r, i) =>
-                              i === idx ? { ...r, period: e.target.value } : r
-                            ),
-                          })
-                        }
-                        placeholder="FY Period (e.g. FY 24-25)"
-                        className={cmsInputCls}
-                      />
-                      <input
-                        type="text"
-                        value={row.count || ''}
-                        onChange={(e) =>
-                          updateRescue({
-                            impactRows: rescueImpactRows.map((r, i) =>
-                              i === idx ? { ...r, count: e.target.value } : r
-                            ),
-                          })
-                        }
-                        placeholder="Beneficiaries"
-                        className={`${cmsInputCls} w-36 tabular-nums font-bold`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateRescue({
-                            impactRows: rescueImpactRows.filter(
-                              (_, i) => i !== idx
-                            ),
-                          })
-                        }
-                        className="w-9 h-10 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-red-600"
-                      >
-                        <i className="fa-solid fa-trash-can text-xs"></i>
-                      </button>
-                    </div>
-                  ))}
                 </div>
 
                 <PhotoSlotsEditor

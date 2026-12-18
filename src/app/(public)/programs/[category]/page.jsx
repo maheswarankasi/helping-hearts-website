@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
-import ProgrammeCategoryTabs from '@/components/ProgrammeCategoryTabs';
 import ProgrammeCategoryDetails from '@/components/ProgrammeCategoryDetails';
 import ProgrammeSheltersGrid from '@/components/ProgrammeSheltersGrid';
 import PathwayProjectsSection from '@/components/PathwayProjectsSection';
@@ -90,21 +89,8 @@ export default async function ProgrammeCategoryPage({ params }) {
   );
   const matchingEvents = allEvents.filter((ev) => matchesProgram(ev, category));
 
-  // Build dynamic sibling tabs for programmes in the same category
-  const siblingTabs = allPrograms.filter(
-    (p) =>
-      p.category === category.category &&
-      (category.category !== 'welfare_of_homeless' || p.slug !== 'emergency-care')
-  );
-
-  const shelterCounts = Object.fromEntries(
-    siblingTabs.map((prog) => [
-      prog.id,
-      allShelters.filter((s) => matchesProgram(s, prog)).length,
-    ])
-  );
-
   const categoryEyebrow = formatCategoryLabel(category.category, allPrograms);
+  const stepText = category.step ? `Step ${category.step}` : null;
 
   return (
     <>
@@ -115,16 +101,24 @@ export default async function ProgrammeCategoryPage({ params }) {
         breadcrumb={category.title}
       />
 
-      <section className="py-16 lg:py-24 bg-brand-cream dark:bg-[#081021] min-h-screen transition-colors">
-        <div className="container mx-auto px-4 max-w-6xl">
-          {/* Top Quick Program Tabs (dynamic from live CMS programs) */}
-          {siblingTabs.length > 1 && (
-            <ProgrammeCategoryTabs
-              programs={siblingTabs}
-              activeCategory={category.slug}
-              shelterCounts={shelterCounts}
-            />
-          )}
+      <section className="py-12 lg:py-20 bg-brand-cream dark:bg-[#081021] min-h-screen transition-colors">
+        <div className="container mx-auto px-4 max-w-6xl space-y-10">
+          {/* Top Back to Programs Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-4 p-4 md:px-6 md:py-5 bg-white dark:bg-[#0f1c36] rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-xs">
+            <Link
+              href="/programs"
+              className="group inline-flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-slate-200 hover:text-brand-blue dark:hover:text-blue-300 transition-colors"
+            >
+              <i className="fa-solid fa-arrow-left text-xs transition-transform group-hover:-translate-x-1 shrink-0"></i>
+              <span>Back to Programs</span>
+            </Link>
+
+            {(stepText || category.badge) && (
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-blue dark:text-blue-300">
+                {[stepText, category.badge].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </div>
 
           {/* Detailed Program Narrative, Objectives & Per-Program Impact Metrics */}
           <ProgrammeCategoryDetails category={category} />
@@ -161,14 +155,14 @@ export default async function ProgrammeCategoryPage({ params }) {
             </div>
           )}
 
-          {/* Back to main overview */}
-          <div className="mt-16 text-center">
+          {/* Back to main Programs overview */}
+          <div className="pt-4 text-center">
             <Link
               href="/programs"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white dark:bg-[#0f1c36] text-gray-700 dark:text-slate-200 hover:text-brand-blue dark:hover:text-blue-300 font-bold border border-gray-200 dark:border-slate-700 shadow-sm transition"
+              className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white dark:bg-[#0f1c36] text-gray-700 dark:text-slate-200 hover:text-brand-blue dark:hover:text-blue-300 font-bold border border-gray-200 dark:border-slate-700 shadow-sm transition"
             >
-              <i className="fa-solid fa-arrow-left"></i>
-              Back to Programmes Overview
+              <i className="fa-solid fa-arrow-left text-xs transition-transform group-hover:-translate-x-1 shrink-0"></i>
+              <span>Back to Programs</span>
             </Link>
           </div>
         </div>
